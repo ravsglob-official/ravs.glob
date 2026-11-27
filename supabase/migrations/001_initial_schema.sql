@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS public.notification_jobs (
   channel TEXT NOT NULL CHECK (channel IN ('whatsapp_ceo','whatsapp_cto','email_company')),
   recipient_label TEXT NOT NULL,
   recipient_masked TEXT NOT NULL,
-  provider TEXT NOT NULL CHECK (provider IN ('meta_whatsapp_cloud','resend','gmail_oauth','local_test')),
+  provider TEXT NOT NULL CHECK (provider IN ('meta_whatsapp_cloud','resend','gmail_smtp','gmail_oauth','local_test')),
   mode TEXT NOT NULL CHECK (mode IN ('local','integration','production')),
   state TEXT NOT NULL DEFAULT 'queued' CHECK (state IN ('queued','submitted','sent','delivered','read','failed')),
   provider_message_id TEXT,
