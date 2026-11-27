@@ -186,8 +186,7 @@ export default function SharedInboxClient({
                     {detail.enquiry.projectTitle}
                   </h2>
                   <div className="mt-1 text-xs text-[#BFC9D9]">
-                    {detail.enquiry.clientName} · {detail.enquiry.clientEmail} ·{" "}
-                    {detail.enquiry.clientPhone}
+                    {detail.enquiry.clientName} · {detail.enquiry.clientEmail}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

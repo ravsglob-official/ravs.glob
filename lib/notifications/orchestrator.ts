@@ -6,16 +6,15 @@ import {
 } from "@/lib/database/store";
 import {
   buildEnquiryEmailSubject,
+  getActiveEmailProviderName,
   getCompanyNotificationEmail,
   sendCompanyEmailAlert,
 } from "@/lib/email/client";
 import {
   getOperationalMode,
   maskEmail,
-  maskPhoneNumber,
 } from "@/lib/security";
 import {
-  buildWhatsAppEnquiryMessage,
   getCeoWhatsAppNumber,
   getCtoWhatsAppNumber,
   sendWhatsAppEnquiryAlert,
@@ -36,19 +35,15 @@ export interface DispatchOptions {
 }
 
 /**
- * Transactionally creates THREE independent outbox notification jobs for one enquiry:
- *   1. CEO WhatsApp (RAMKRISHNAMOORTHY KR)
- *   2. CTO WhatsApp (SARVESH R)
- *   3. RAVS TECH Company Email (ravs.glob@gmail.com)
+ * Transactionally creates the official company email notification job for each enquiry:
+ *   - RAVS TECH Company Email (ravs.glob@gmail.com)
  */
 export function enqueueEnquiryNotificationJobs(
   state: LocalDatabaseState,
   enquiry: EnquiryRecord,
   mode: OperationalMode = getOperationalMode()
 ): NotificationJobRecord[] {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const now = new Date().toISOString();
-  const waPreview = buildWhatsAppEnquiryMessage(enquiry, siteUrl);
   const emailSubject = buildEnquiryEmailSubject(enquiry.referenceId);
 
   const specs: {
@@ -59,25 +54,16 @@ export function enqueueEnquiryNotificationJobs(
     payloadPreview: string;
   }[] = [
     {
-      channel: "whatsapp_ceo",
-      recipientLabel: "CEO — RAMKRISHNAMOORTHY KR",
-      recipientMasked: maskPhoneNumber(getCeoWhatsAppNumber()),
-      provider: mode === "local" ? "local_test" : "meta_whatsapp_cloud",
-      payloadPreview: waPreview,
-    },
-    {
-      channel: "whatsapp_cto",
-      recipientLabel: "CTO — SARVESH R",
-      recipientMasked: maskPhoneNumber(getCtoWhatsAppNumber()),
-      provider: mode === "local" ? "local_test" : "meta_whatsapp_cloud",
-      payloadPreview: waPreview,
-    },
-    {
       channel: "email_company",
       recipientLabel: "RAVS TECH Official Email",
       recipientMasked: maskEmail(getCompanyNotificationEmail()),
-      provider: mode === "local" ? "local_test" : "resend",
-      payloadPreview: `${emailSubject} | Client: ${enquiry.clientName} | Project: ${enquiry.projectTitle}`,
+      provider:
+        mode === "local"
+          ? "local_test"
+          : getActiveEmailProviderName() === "resend"
+            ? "resend"
+            : "gmail_smtp",
+      payloadPreview: `${emailSubject} | Client: ${enquiry.clientName} (${enquiry.clientEmail}) | Project: ${enquiry.projectTitle}`,
     },
   ];
 

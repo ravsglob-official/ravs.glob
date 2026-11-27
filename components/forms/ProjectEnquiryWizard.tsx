@@ -83,7 +83,6 @@ export default function ProjectEnquiryWizard() {
       if (form.fullName.trim().length < 2) return "Please enter your full name.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
         return "Please enter a valid email address.";
-      if (form.phone.trim().length < 7) return "Please enter a valid phone number.";
     }
     if (current === 3) {
       if (form.projectTitle.trim().length < 3)
@@ -224,20 +223,7 @@ export default function ProjectEnquiryWizard() {
                   className="mt-1.5 w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3.5 py-2.5 text-sm text-white focus:border-[#00E5FF] focus:outline-none"
                 />
               </div>
-              <div>
-                <label htmlFor="phone" className="block font-mono text-xs text-[#BFC9D9]">
-                  Phone Number *
-                </label>
-                <input
-                  id="phone"
-                  required
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="+91 XXXXX XXXXX"
-                  className="mt-1.5 w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3.5 py-2.5 text-sm text-white focus:border-[#00E5FF] focus:outline-none"
-                />
-              </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label htmlFor="organization" className="block font-mono text-xs text-[#BFC9D9]">
                   Institution or Organisation
                 </label>
@@ -430,7 +416,6 @@ export default function ProjectEnquiryWizard() {
                 <dl className="mt-3 space-y-1.5 text-xs">
                   <div><dt className="inline text-[#BFC9D9]">Name: </dt><dd className="inline text-white">{form.fullName}</dd></div>
                   <div><dt className="inline text-[#BFC9D9]">Email: </dt><dd className="inline text-white">{form.email}</dd></div>
-                  <div><dt className="inline text-[#BFC9D9]">Phone: </dt><dd className="inline text-white">{form.phone}</dd></div>
                   <div><dt className="inline text-[#BFC9D9]">Organization: </dt><dd className="inline text-white">{form.organization || "Not specified"}</dd></div>
                 </dl>
               </div>

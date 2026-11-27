@@ -213,7 +213,7 @@ export interface NotificationJobRecord {
   channel: NotificationChannel;
   recipientLabel: string;
   recipientMasked: string;
-  provider: "meta_whatsapp_cloud" | "resend" | "gmail_oauth" | "local_test";
+  provider: "meta_whatsapp_cloud" | "resend" | "gmail_smtp" | "gmail_oauth" | "local_test";
   mode: OperationalMode;
   state: NotificationState;
   providerMessageId: string | null;

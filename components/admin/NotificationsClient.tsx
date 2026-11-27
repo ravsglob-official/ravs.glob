@@ -13,7 +13,6 @@ import { StatusPill } from "@/components/ui/Primitives";
 interface NotificationsPayload {
   mode: string;
   providers: {
-    whatsappCloudApi: { configured: boolean; status: string };
     companyEmail: { configured: boolean; status: string };
   };
   jobs: NotificationJobRecord[];
@@ -51,11 +50,11 @@ export default function NotificationsClient({
     <AdminShell
       executive={executive}
       title="Notification Centre"
-      subtitle="Independent durable outbox tracking for CEO WhatsApp, CTO WhatsApp and Official Company Email."
+      subtitle="Durable outbox tracking for Official Company Email (ravs.glob@gmail.com) notifications."
     >
       <div className="space-y-6">
         {data ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <div className="ravs-panel rounded-lg p-4 text-xs">
               <div className="font-mono text-[10px] uppercase text-[#BFC9D9]">
                 Operational Mode
@@ -64,25 +63,12 @@ export default function NotificationsClient({
                 {data.mode.toUpperCase()}
               </div>
               <p className="mt-1 text-[11px] text-[#BFC9D9]">
-                Local mode simulates dispatches safely and never claims live WhatsApp/email delivery.
+                Local mode simulates dispatches safely and never claims live email delivery.
               </p>
             </div>
             <div className="ravs-panel rounded-lg p-4 text-xs">
               <div className="font-mono text-[10px] uppercase text-[#BFC9D9]">
-                Meta WhatsApp Business Cloud API
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 font-medium text-white">
-                {data.providers.whatsappCloudApi.configured ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                ) : (
-                  <AlertTriangle className="h-4 w-4 text-amber-400" />
-                )}
-                {data.providers.whatsappCloudApi.status}
-              </div>
-            </div>
-            <div className="ravs-panel rounded-lg p-4 text-xs">
-              <div className="font-mono text-[10px] uppercase text-[#BFC9D9]">
-                Official Company Email Provider
+                Official Company Email Provider (ravs.glob@gmail.com)
               </div>
               <div className="mt-1 flex items-center gap-1.5 font-medium text-white">
                 {data.providers.companyEmail.configured ? (

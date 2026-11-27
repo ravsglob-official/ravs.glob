@@ -128,12 +128,7 @@ export function getClientIp(request: Request): string {
 export const enquirySubmissionSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(120),
   email: z.string().trim().email("Please enter a valid email address").max(160),
-  phone: z
-    .string()
-    .trim()
-    .min(7, "Please enter a valid phone number")
-    .max(24)
-    .regex(/^[+0-9\s\-()]+$/, "Phone number contains invalid characters"),
+  phone: z.string().trim().max(24).optional().default(""),
   organization: z.string().trim().max(160).optional().default(""),
   intent: z.string().trim().min(2).max(80).optional().default("Start a New Project"),
   category: z.enum(ENQUIRY_CATEGORIES as [string, ...string[]]),

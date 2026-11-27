@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
 import { readDatabase } from "@/lib/database/store";
 import { getOperationalMode } from "@/lib/security";
-import { isWhatsAppConfigured } from "@/lib/whatsapp/client";
 import { isEmailProviderConfigured } from "@/lib/email/client";
 import { isSupabaseServiceConfigured } from "@/lib/database/store";
 
@@ -93,7 +92,6 @@ export async function GET() {
     recentAuditLogs: db.auditLogs.slice(0, 12),
     integrationStatus: {
       supabase: isSupabaseServiceConfigured(),
-      whatsapp: isWhatsAppConfigured(),
       email: isEmailProviderConfigured(),
     },
   });

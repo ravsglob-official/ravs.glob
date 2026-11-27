@@ -42,11 +42,10 @@ describe("RAVS TECH Core Platform, Notifications & Security", () => {
     expect(serialized).not.toContain("6385405671");
   });
 
-  it("validates enquiry inputs and blocks spam honeypot payloads", () => {
+  it("validates email-only enquiry inputs without requiring phone number and blocks spam honeypot payloads", () => {
     const valid = enquirySubmissionSchema.safeParse({
       fullName: "Arun Kumar",
       email: "arun@example.com",
-      phone: "+91 98765 43210",
       organization: "Coimbatore Precision Labs",
       category: "IoT",
       projectTitle: "ESP32 Telemetry Node",
@@ -59,7 +58,6 @@ describe("RAVS TECH Core Platform, Notifications & Security", () => {
     const spam = enquirySubmissionSchema.safeParse({
       fullName: "Bot",
       email: "bot@spam.test",
-      phone: "1234567890",
       category: "IoT",
       projectTitle: "Spam",
       description: "Spam payload with filled honeypot field here.",
@@ -69,12 +67,12 @@ describe("RAVS TECH Core Platform, Notifications & Security", () => {
     expect(spam.success).toBe(false);
   });
 
-  it("creates one enquiry record with 3 independent notification jobs (CEO WA, CTO WA, Company Email) and prevents duplicates", async () => {
+  it("creates one enquiry record with official company email notification job and prevents duplicates", async () => {
     const output = await createClientEnquiry(
       {
         fullName: "Priya Menon",
         email: "priya@example.com",
-        phone: "+91 98400 12345",
+        phone: "",
         organization: "Tech Innovators",
         intent: "Start a New Project",
         category: "Artificial Intelligence",
@@ -94,10 +92,8 @@ describe("RAVS TECH Core Platform, Notifications & Security", () => {
     expect(output.duplicatePrevented).toBe(false);
     expect(output.enquiry.referenceId).toMatch(/^RAVS-\d{4}-0001$/);
     expect(output.trackingToken).toBeTruthy();
-    expect(output.notificationJobs).toHaveLength(3);
-
-    const channels = output.notificationJobs.map((j) => j.channel).sort();
-    expect(channels).toEqual(["email_company", "whatsapp_ceo", "whatsapp_cto"]);
+    expect(output.notificationJobs).toHaveLength(1);
+    expect(output.notificationJobs[0].channel).toBe("email_company");
 
     // Local test mode must never mark jobs as 'delivered' or 'read'
     for (const job of output.notificationJobs) {
@@ -110,7 +106,7 @@ describe("RAVS TECH Core Platform, Notifications & Security", () => {
       {
         fullName: "Priya Menon",
         email: "priya@example.com",
-        phone: "+91 98400 12345",
+        phone: "",
         organization: "Tech Innovators",
         intent: "Start a New Project",
         category: "Artificial Intelligence",
@@ -130,37 +126,32 @@ describe("RAVS TECH Core Platform, Notifications & Security", () => {
     expect(duplicate.duplicatePrevented).toBe(true);
     expect(duplicate.enquiry.referenceId).toBe(output.enquiry.referenceId);
     expect(readDatabase().enquiries).toHaveLength(1);
-    expect(readDatabase().notificationJobs).toHaveLength(3);
+    expect(readDatabase().notificationJobs).toHaveLength(1);
   });
 
-  it("preserves enquiry during partial provider failure and supports independent job retry", async () => {
-    process.env.WHATSAPP_ACCESS_TOKEN = "test-token";
-    process.env.WHATSAPP_PHONE_NUMBER_ID = "12345";
-    process.env.WHATSAPP_TEMPLATE_NAME = "ravs_alert";
+  it("preserves enquiry during email provider failure and supports job retry + webhook transitions", async () => {
+    delete process.env.GMAIL_SMTP_USER;
+    delete process.env.GMAIL_SMTP_APP_PASSWORD;
+    process.env.EMAIL_PROVIDER = "resend";
     process.env.EMAIL_PROVIDER_API_KEY = "test-email-key";
     process.env.EMAIL_FROM = "RAVS TECH <notify@ravstech.in>";
 
-    let waCall = 0;
-    const mockWhatsAppFetch = (async () => {
-      waCall += 1;
-      if (waCall === 1) {
-        return new Response(JSON.stringify({ error: { message: "Rate limit" } }), {
-          status: 429,
+    let emailCall = 0;
+    const mockEmailFetch = (async () => {
+      emailCall += 1;
+      if (emailCall === 1) {
+        return new Response(JSON.stringify({ message: "Temporary outage" }), {
+          status: 503,
         });
       }
-      return new Response(JSON.stringify({ messages: [{ id: `wamid.ok.${waCall}` }] }), {
-        status: 200,
-      });
+      return new Response(JSON.stringify({ id: "email_msg_1" }), { status: 200 });
     }) as typeof fetch;
-
-    const mockEmailFetch = (async () =>
-      new Response(JSON.stringify({ id: "email_msg_1" }), { status: 200 })) as typeof fetch;
 
     const result = await createClientEnquiry(
       {
         fullName: "Vikram S",
         email: "vikram@example.com",
-        phone: "+91 99999 88888",
+        phone: "",
         organization: "Coimbatore Robotics",
         intent: "Request a Quotation",
         category: "Robotics",
@@ -175,26 +166,23 @@ describe("RAVS TECH Core Platform, Notifications & Security", () => {
       },
       {
         mode: "integration",
-        whatsappFetcher: mockWhatsAppFetch,
         emailFetcher: mockEmailFetch,
       }
     );
 
-    // Enquiry saved despite partial notification failure
+    // Enquiry saved despite transient email failure
     expect(readDatabase().enquiries).toHaveLength(1);
-    const failedJob = result.notificationJobs.find((j) => j.state === "failed");
-    const succeededJobs = result.notificationJobs.filter((j) => j.state === "submitted");
-    expect(failedJob).toBeDefined();
-    expect(succeededJobs).toHaveLength(2);
+    const failedJob = result.notificationJobs[0];
+    expect(failedJob.state).toBe("failed");
 
     // Retry the failed job cleanly
-    const retried = await executeNotificationJob(failedJob!.id, {
+    const retried = await executeNotificationJob(failedJob.id, {
       mode: "integration",
-      whatsappFetcher: mockWhatsAppFetch,
+      emailFetcher: mockEmailFetch,
     });
     expect(retried?.state).toBe("submitted");
     expect(retried?.attemptCount).toBe(2);
-    expect(retried?.providerMessageId).toBeTruthy();
+    expect(retried?.providerMessageId).toBe("email_msg_1");
 
     // Verified webhook transitions submitted -> delivered -> read (and ignores regressive sent)
     const delivered = applyVerifiedWebhookStatus(retried!.providerMessageId!, "delivered");

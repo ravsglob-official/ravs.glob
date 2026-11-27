@@ -27,7 +27,7 @@ export default function PrivacyPage() {
             </h2>
             <p className="mt-2">
               When you submit an enquiry through RAVS CONNECT or the Project
-              Enquiry Wizard, we collect your name, email address, phone number,
+              Enquiry Wizard, we collect your name, email address,
               optional organization/institution name, and the technical project
               details you voluntarily provide.
             </p>

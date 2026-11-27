@@ -94,38 +94,44 @@ export async function sendWhatsAppEnquiryAlert(params: {
   const toDigits = params.recipientPhone.replace(/[^\d]/g, "");
   const endpoint = `https://graph.facebook.com/${version}/${phoneNumberId}/messages`;
 
+  const isHelloWorldTemplate = templateName.trim().toLowerCase() === "hello_world";
   const payload = {
     messaging_product: "whatsapp",
     recipient_type: "individual",
     to: toDigits,
     type: "template",
-    template: {
-      name: templateName,
-      language: { code: "en" },
-      components: [
-        {
-          type: "body",
-          parameters: [
-            { type: "text", text: params.enquiry.referenceId },
-            { type: "text", text: sanitizeHeader(params.enquiry.clientName) },
-            { type: "text", text: sanitizeHeader(params.enquiry.projectTitle) },
-            { type: "text", text: params.enquiry.category },
+    template: isHelloWorldTemplate
+      ? {
+          name: "hello_world",
+          language: { code: "en_US" },
+        }
+      : {
+          name: templateName,
+          language: { code: "en" },
+          components: [
             {
-              type: "text",
-              text: sanitizeHeader(params.enquiry.estimatedBudgetInr || "TBD"),
-            },
-            {
-              type: "text",
-              text: sanitizeHeader(params.enquiry.expectedDeadline || "Flexible"),
-            },
-            {
-              type: "text",
-              text: sanitizeHeader(params.enquiry.description).slice(0, 160),
+              type: "body",
+              parameters: [
+                { type: "text", text: params.enquiry.referenceId },
+                { type: "text", text: sanitizeHeader(params.enquiry.clientName) },
+                { type: "text", text: sanitizeHeader(params.enquiry.projectTitle) },
+                { type: "text", text: params.enquiry.category },
+                {
+                  type: "text",
+                  text: sanitizeHeader(params.enquiry.estimatedBudgetInr || "TBD"),
+                },
+                {
+                  type: "text",
+                  text: sanitizeHeader(params.enquiry.expectedDeadline || "Flexible"),
+                },
+                {
+                  type: "text",
+                  text: sanitizeHeader(params.enquiry.description).slice(0, 160),
+                },
+              ],
             },
           ],
         },
-      ],
-    },
   };
 
   try {

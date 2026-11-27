@@ -51,7 +51,6 @@ interface OverviewResponse {
   recentAuditLogs: AuditLogRecord[];
   integrationStatus: {
     supabase: boolean;
-    whatsapp: boolean;
     email: boolean;
   };
 }
@@ -114,10 +113,7 @@ export default function AdminOverviewClient({
                 Database: <strong className="text-white">{data.integrationStatus.supabase ? "Supabase PostgreSQL" : "Local Dev Store"}</strong>
               </span>
               <span className="text-[#BFC9D9]">
-                WhatsApp API: <strong className="text-white">{data.integrationStatus.whatsapp ? "Configured" : "Local Test Adapter"}</strong>
-              </span>
-              <span className="text-[#BFC9D9]">
-                Email API: <strong className="text-white">{data.integrationStatus.email ? "Configured" : "Local Test Adapter"}</strong>
+                Email Delivery: <strong className="text-white">{data.integrationStatus.email ? "Configured (ravs.glob@gmail.com)" : "Local Test Adapter"}</strong>
               </span>
             </div>
             <button
@@ -186,7 +182,7 @@ export default function AdminOverviewClient({
                   Notification Status Monitor
                 </h2>
                 <p className="text-xs text-[#BFC9D9]">
-                  CEO WhatsApp, CTO WhatsApp & Company Email outbox jobs.
+                  Official Company Email (ravs.glob@gmail.com) outbox jobs.
                 </p>
               </div>
               <Link

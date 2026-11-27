@@ -91,19 +91,18 @@ async function run() {
     }
     console.log("PASS: Private /admin page redirects (307) and /api/admin/overview returns 401 when unauthenticated");
 
-    // End-to-end enquiry submission + 3 notification jobs
+    // End-to-end email-only enquiry submission + email notification job
     const enqRes = await fetch(`${BASE}/api/enquiries`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         fullName: "Smoke Test Client",
         email: "smoke@example.com",
-        phone: "+91 98765 00000",
         organization: "Coimbatore Engineering Test",
         intent: "Start a New Project",
         category: "IoT",
         projectTitle: "Smoke Verification Prototype",
-        description: "End-to-end automated smoke test verifying database persistence and 3 notification jobs.",
+        description: "End-to-end automated smoke test verifying database persistence and email notification job.",
         estimatedBudgetInr: "₹25,000 – ₹75,000",
         expectedDeadline: "2026-12-30",
         consentAccepted: true,
@@ -114,10 +113,10 @@ async function run() {
       throw new Error(`Expected 201 on enquiry creation, got ${enqRes.status}`);
     }
     const enqData = await enqRes.json();
-    if (enqData.notificationJobsQueued !== 3 || !enqData.trackingToken) {
-      throw new Error("Expected 3 notification jobs and secure tracking token");
+    if (enqData.notificationJobsQueued !== 1 || !enqData.trackingToken) {
+      throw new Error("Expected 1 email notification job and secure tracking token");
     }
-    console.log(`PASS: Created enquiry ${enqData.referenceId} with 3 independent notification jobs`);
+    console.log(`PASS: Created email-only enquiry ${enqData.referenceId} with official company email notification job`);
 
     // Verify dual-factor tracking blocks missing/wrong token and allows valid pair
     const badTrack = await fetch(`${BASE}/api/enquiries?referenceId=${enqData.referenceId}&token=invalid`);
@@ -149,8 +148,8 @@ async function run() {
       headers: { Cookie: cookie },
     });
     const overview = await overviewRes.json();
-    if (overview.metrics.totalEnquiries !== 1 || overview.recentNotifications.length !== 3) {
-      throw new Error("Admin overview did not reflect the newly submitted enquiry & 3 notification jobs");
+    if (overview.metrics.totalEnquiries !== 1 || overview.recentNotifications.length !== 1) {
+      throw new Error("Admin overview did not reflect the newly submitted enquiry & email notification job");
     }
     console.log("PASS: Authenticated CEO login & RAVS COMMAND overview verified live");
   } finally {

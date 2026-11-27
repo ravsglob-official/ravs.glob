@@ -175,7 +175,7 @@ export async function createClientEnquiry(
       action: "enquiry.created",
       entityType: "enquiry",
       entityId: createdEnquiry.id,
-      summary: `Created enquiry ${referenceId} (${input.category}) with 3 independent notification jobs.`,
+      summary: `Created enquiry ${referenceId} (${input.category}) with email notification job.`,
     });
 
     return { enquiry: createdEnquiry, jobIds: jobs.map((j) => j.id) };

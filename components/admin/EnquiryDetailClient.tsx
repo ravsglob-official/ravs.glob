@@ -137,7 +137,7 @@ export default function EnquiryDetailClient({
 
               <dl className="mt-6 grid gap-3 border-t border-[#BFC9D9]/12 pt-4 text-xs sm:grid-cols-2">
                 <div><dt className="text-[#BFC9D9]">Client</dt><dd className="text-white font-medium">{data.enquiry.clientName}</dd></div>
-                <div><dt className="text-[#BFC9D9]">Email / Phone</dt><dd className="text-white">{data.enquiry.clientEmail} · {data.enquiry.clientPhone}</dd></div>
+                <div><dt className="text-[#BFC9D9]">Email</dt><dd className="text-white">{data.enquiry.clientEmail}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Organization</dt><dd className="text-white">{data.enquiry.organization || "N/A"}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Category</dt><dd className="text-white">{data.enquiry.category}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Estimated Budget (INR)</dt><dd className="text-white">{data.enquiry.estimatedBudgetInr}</dd></div>
@@ -239,7 +239,7 @@ export default function EnquiryDetailClient({
             {/* Notification Jobs for this Enquiry */}
             <div className="ravs-panel rounded-xl p-5">
               <h3 className="font-display text-base font-semibold text-white">
-                3-Destination Notification Dispatch
+                Email Notification Dispatch
               </h3>
               <div className="mt-3 space-y-2">
                 {data.notificationJobs.map((j) => (

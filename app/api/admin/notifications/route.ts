@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
 import { readDatabase } from "@/lib/database/store";
-import { isEmailProviderConfigured } from "@/lib/email/client";
+import {
+  getActiveEmailProviderName,
+  isEmailProviderConfigured,
+} from "@/lib/email/client";
 import { getOperationalMode } from "@/lib/security";
-import { isWhatsAppConfigured } from "@/lib/whatsapp/client";
 
 export async function GET() {
   const { errorResponse } = await requireExecutive();
@@ -13,20 +15,16 @@ export async function GET() {
   return NextResponse.json({
     mode: getOperationalMode(),
     providers: {
-      whatsappCloudApi: {
-        configured: isWhatsAppConfigured(),
-        status: isWhatsAppConfigured()
-          ? "Configured (Meta Graph API)"
-          : "Not Configured — Local Test Adapter Active",
-      },
       companyEmail: {
         configured: isEmailProviderConfigured(),
         status: isEmailProviderConfigured()
-          ? "Configured (Transactional Email API)"
+          ? getActiveEmailProviderName() === "gmail_smtp"
+            ? "Configured (Gmail SMTP)"
+            : "Configured (Resend API)"
           : "Not Configured — Local Test Adapter Active",
       },
     },
-    jobs: db.notificationJobs,
+    jobs: db.notificationJobs.filter((j) => j.channel === "email_company"),
     attempts: db.notificationAttempts.slice(0, 100),
   });
 }

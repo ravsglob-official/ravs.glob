@@ -256,27 +256,16 @@ export default function RavsConnectWidget() {
                     }
                     className="w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3 py-2 text-white focus:border-[#00E5FF] focus:outline-none"
                   />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      required
-                      type="email"
-                      placeholder="Email *"
-                      value={quickForm.email}
-                      onChange={(e) =>
-                        setQuickForm({ ...quickForm, email: e.target.value })
-                      }
-                      className="w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3 py-2 text-white focus:border-[#00E5FF] focus:outline-none"
-                    />
-                    <input
-                      required
-                      placeholder="Phone *"
-                      value={quickForm.phone}
-                      onChange={(e) =>
-                        setQuickForm({ ...quickForm, phone: e.target.value })
-                      }
-                      className="w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3 py-2 text-white focus:border-[#00E5FF] focus:outline-none"
-                    />
-                  </div>
+                  <input
+                    required
+                    type="email"
+                    placeholder="Email Address *"
+                    value={quickForm.email}
+                    onChange={(e) =>
+                      setQuickForm({ ...quickForm, email: e.target.value })
+                    }
+                    className="w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3 py-2 text-white focus:border-[#00E5FF] focus:outline-none"
+                  />
                   <input
                     required
                     placeholder="Project / Enquiry Subject *"
