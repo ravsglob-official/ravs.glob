@@ -4,9 +4,11 @@ import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
   generateId,
+  getDatabase,
+  isSupabaseServiceConfigured,
   mutateDatabase,
-  readDatabase,
 } from "@/lib/database/store";
+import { recordFinanceEntryInSupabase } from "@/lib/database/supabase-repo";
 
 const entrySchema = z.discriminatedUnion("entryType", [
   z.object({
@@ -36,7 +38,7 @@ export async function GET() {
   const { errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
 
   const quotedProjectValue = round2(
     db.quotations
@@ -130,7 +132,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = mutateDatabase((state) => {
+  const result = isSupabaseServiceConfigured()
+    ? await recordFinanceEntryInSupabase(parsed.data, executive)
+    : mutateDatabase((state) => {
     const now = new Date().toISOString();
     if (parsed.data.entryType === "expense") {
       const proj = state.projects.find((p) => p.id === parsed.data.projectId);

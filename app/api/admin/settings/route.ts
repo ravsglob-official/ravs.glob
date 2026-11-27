@@ -2,16 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
+  getDatabase,
+  isSupabaseServiceConfigured,
   mutateDatabase,
-  readDatabase,
 } from "@/lib/database/store";
+import { updateSettingsInSupabase } from "@/lib/database/supabase-repo";
 import type { CompanySettingsRecord } from "@/types";
 
 export async function GET() {
   const { errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
   return NextResponse.json({ settings: db.companySettings });
 }
 
@@ -26,7 +28,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const updated = mutateDatabase((state) => {
+  const updated = isSupabaseServiceConfigured()
+    ? await updateSettingsInSupabase(body, executive)
+    : mutateDatabase((state) => {
     const settings = state.companySettings;
     if (typeof body.description === "string" && body.description.trim().length >= 20) {
       settings.description = body.description.trim();

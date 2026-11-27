@@ -153,27 +153,46 @@ export function resetTestDatabase(): void {
   }
 }
 
-export function isSupabaseServiceConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+function getSupabaseServiceConfig(): { url: string; key: string } | null {
+  if (process.env.VITEST) return null;
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return Boolean(
-    url &&
-      key &&
-      !url.includes("your-project.supabase.co") &&
-      !key.includes("your-supabase")
-  );
+  if (
+    !url ||
+    !key ||
+    url.includes("your-project.supabase.co") ||
+    key.includes("your-supabase")
+  ) {
+    return null;
+  }
+  return { url, key };
+}
+
+export function isSupabaseServiceConfigured(): boolean {
+  return Boolean(getSupabaseServiceConfig());
+}
+
+/**
+ * Loads the full database state from Supabase when configured, or from the local JSON store.
+ */
+export async function getDatabase(): Promise<LocalDatabaseState> {
+  if (isSupabaseServiceConfigured()) {
+    const { loadSupabaseState } = await import("./supabase-repo");
+    return loadSupabaseState();
+  }
+  return readDatabase();
 }
 
 /**
  * Server-side Supabase client (uses service role key ONLY on the server).
  */
 export function getSupabaseAdminClient(): SupabaseClient | null {
-  if (!isSupabaseServiceConfigured()) return null;
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
+  const config = getSupabaseServiceConfig();
+  if (!config) return null;
+  return createClient(config.url, config.key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 export function generateId(): string {

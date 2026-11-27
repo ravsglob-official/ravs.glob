@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readDatabase } from "@/lib/database/store";
+import { isSupabaseServiceConfigured, readDatabase } from "@/lib/database/store";
+import { getPublicProjectsFromDb } from "@/lib/database/supabase-repo";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -7,8 +8,10 @@ export async function GET(request: NextRequest) {
   const domain = (searchParams.get("domain") || "").trim().toLowerCase();
   const status = (searchParams.get("status") || "").trim().toLowerCase();
 
-  const db = readDatabase();
-  const published = db.publicProjects.filter((p) => p.publishStatus === "published");
+  const allProjects = isSupabaseServiceConfigured()
+    ? await getPublicProjectsFromDb()
+    : readDatabase().publicProjects;
+  const published = allProjects.filter((p) => p.publishStatus === "published");
 
   const filtered = published.filter((project) => {
     const matchesQuery =

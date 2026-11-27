@@ -4,7 +4,7 @@ import {
   clientMessageSchema,
   getClientIp,
 } from "@/lib/security";
-import { postClientTrackedMessage } from "@/services/enquiries";
+import { postClientTrackedMessageAsync } from "@/services/enquiries";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const saved = postClientTrackedMessage(
+  const saved = await postClientTrackedMessageAsync(
     parsed.data.referenceId,
     parsed.data.trackingToken,
     parsed.data.body

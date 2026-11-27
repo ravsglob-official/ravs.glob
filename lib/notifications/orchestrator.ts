@@ -1,9 +1,15 @@
 import {
   generateId,
+  isSupabaseServiceConfigured,
   mutateDatabase,
   readDatabase,
   type LocalDatabaseState,
 } from "@/lib/database/store";
+import {
+  applyVerifiedWebhookStatusInSupabase,
+  getNotificationJobAndEnquiryInSupabase,
+  recordNotificationAttemptInSupabase,
+} from "@/lib/database/supabase-repo";
 import {
   buildEnquiryEmailSubject,
   getActiveEmailProviderName,
@@ -111,11 +117,22 @@ export async function executeNotificationJob(
   jobId: string,
   options: DispatchOptions = {}
 ): Promise<NotificationJobRecord | null> {
-  const snapshot = readDatabase();
-  const job = snapshot.notificationJobs.find((j) => j.id === jobId);
-  if (!job) return null;
-  const enquiry = snapshot.enquiries.find((e) => e.id === job.enquiryId);
-  if (!enquiry) return null;
+  const useSupabase = isSupabaseServiceConfigured();
+  let job: NotificationJobRecord | undefined;
+  let enquiry: EnquiryRecord | undefined;
+
+  if (useSupabase) {
+    const loaded = await getNotificationJobAndEnquiryInSupabase(jobId);
+    if (!loaded) return null;
+    job = loaded.job;
+    enquiry = loaded.enquiry;
+  } else {
+    const snapshot = readDatabase();
+    job = snapshot.notificationJobs.find((j) => j.id === jobId);
+    if (!job) return null;
+    enquiry = snapshot.enquiries.find((e) => e.id === job!.enquiryId);
+    if (!enquiry) return null;
+  }
 
   const mode = options.mode ?? job.mode ?? getOperationalMode();
   const siteUrl =
@@ -164,6 +181,19 @@ export async function executeNotificationJob(
     providerMessageId = res.providerMessageId;
     summary = res.summary;
     error = res.error;
+  }
+
+  if (useSupabase) {
+    return recordNotificationAttemptInSupabase(jobId, {
+      attemptCount: job.attemptCount + 1,
+      provider,
+      providerMessageId: providerMessageId || job.providerMessageId,
+      state: ok ? "submitted" : "failed",
+      lastError: ok ? null : error || summary,
+      attemptStatus: simulated ? "simulated" : ok ? "succeeded" : "failed",
+      httpStatus,
+      responseSummary: summary,
+    });
   }
 
   return mutateDatabase((state) => {
@@ -257,4 +287,19 @@ export function applyVerifiedWebhookStatus(
 
     return job;
   });
+}
+
+export async function applyVerifiedWebhookStatusAsync(
+  providerMessageId: string,
+  nextState: NotificationState,
+  detail?: string
+): Promise<NotificationJobRecord | null> {
+  if (isSupabaseServiceConfigured()) {
+    return applyVerifiedWebhookStatusInSupabase(
+      providerMessageId,
+      nextState,
+      detail
+    );
+  }
+  return applyVerifiedWebhookStatus(providerMessageId, nextState, detail);
 }

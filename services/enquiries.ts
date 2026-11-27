@@ -1,10 +1,16 @@
 import {
   appendAuditLog,
   generateId,
+  isSupabaseServiceConfigured,
   mutateDatabase,
   nextEnquiryReference,
   readDatabase,
 } from "@/lib/database/store";
+import {
+  createEnquiryInSupabase,
+  lookupTrackedEnquiryInSupabase,
+  postClientTrackedMessageInSupabase,
+} from "@/lib/database/supabase-repo";
 import {
   dispatchEnquiryNotifications,
   enqueueEnquiryNotificationJobs,
@@ -58,6 +64,34 @@ export async function createClientEnquiry(
   dispatchOptions: DispatchOptions = {}
 ): Promise<CreateEnquiryOutput> {
   const mode = dispatchOptions.mode ?? getOperationalMode();
+
+  if (isSupabaseServiceConfigured()) {
+    const rawTrackingToken = generateTrackingToken();
+    const trackingTokenHash = sha256(rawTrackingToken);
+    const sbResult = await createEnquiryInSupabase(
+      input,
+      trackingTokenHash,
+      mode
+    );
+    if (sbResult.duplicate) {
+      return {
+        enquiry: sbResult.enquiry,
+        trackingToken: null,
+        duplicatePrevented: true,
+        notificationJobs: sbResult.jobs,
+      };
+    }
+    const notificationJobs = await dispatchEnquiryNotifications(
+      sbResult.jobIds,
+      { ...dispatchOptions, mode }
+    );
+    return {
+      enquiry: sbResult.enquiry,
+      trackingToken: rawTrackingToken,
+      duplicatePrevented: false,
+      notificationJobs,
+    };
+  }
 
   // Check idempotency key to prevent duplicate submissions
   if (input.idempotencyKey) {
@@ -271,4 +305,25 @@ export function postClientTrackedMessage(
 
     return message;
   });
+}
+
+export async function lookupTrackedEnquiryAsync(
+  referenceId: string,
+  trackingToken: string
+) {
+  if (isSupabaseServiceConfigured()) {
+    return lookupTrackedEnquiryInSupabase(referenceId, trackingToken);
+  }
+  return lookupTrackedEnquiry(referenceId, trackingToken);
+}
+
+export async function postClientTrackedMessageAsync(
+  referenceId: string,
+  trackingToken: string,
+  body: string
+): Promise<MessageRecord | null> {
+  if (isSupabaseServiceConfigured()) {
+    return postClientTrackedMessageInSupabase(referenceId, trackingToken, body);
+  }
+  return postClientTrackedMessage(referenceId, trackingToken, body);
 }

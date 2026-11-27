@@ -4,10 +4,12 @@ import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
   generateId,
+  getDatabase,
+  isSupabaseServiceConfigured,
   mutateDatabase,
   nextProjectCode,
-  readDatabase,
 } from "@/lib/database/store";
+import { createProjectInSupabase } from "@/lib/database/supabase-repo";
 import { ENQUIRY_CATEGORIES } from "@/config/company";
 import type { EnquiryCategory, InternalProjectRecord } from "@/types";
 
@@ -37,7 +39,7 @@ export async function GET() {
   const { errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
   return NextResponse.json({ projects: db.projects, tasks: db.tasks });
 }
 
@@ -60,7 +62,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const project = mutateDatabase((state) => {
+  const project = isSupabaseServiceConfigured()
+    ? await createProjectInSupabase(parsed.data, executive)
+    : mutateDatabase((state) => {
     const now = new Date().toISOString();
     const projectCode = nextProjectCode(state);
     const defaultMilestones = parsed.data.milestones?.length

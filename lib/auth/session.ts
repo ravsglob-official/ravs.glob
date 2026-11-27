@@ -127,15 +127,25 @@ export function verifySessionToken(token: string | undefined): AuthenticatedExec
   }
 }
 
+function getSupabaseAuthConfig(): { url: string; key: string } | null {
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (
+    !url ||
+    !key ||
+    url.includes("your-project.supabase.co") ||
+    key.includes("your-supabase")
+  ) {
+    return null;
+  }
+  return { url, key };
+}
+
 export function isSupabaseAuthConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  return Boolean(
-    url &&
-      key &&
-      !url.includes("your-project.supabase.co") &&
-      !key.includes("your-supabase")
-  );
+  return Boolean(getSupabaseAuthConfig());
 }
 
 export async function authenticateExecutive(
@@ -146,11 +156,9 @@ export async function authenticateExecutive(
   if (!email || !password) return null;
 
   // 1. Try Supabase Auth when configured
-  if (isSupabaseAuthConfigured()) {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-    );
+  const supabaseConfig = getSupabaseAuthConfig();
+  if (supabaseConfig) {
+    const supabase = createClient(supabaseConfig.url, supabaseConfig.key);
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,

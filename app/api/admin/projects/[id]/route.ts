@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
-import { appendAuditLog, mutateDatabase } from "@/lib/database/store";
+import {
+  appendAuditLog,
+  isSupabaseServiceConfigured,
+  mutateDatabase,
+} from "@/lib/database/store";
+import { updateProjectInSupabase } from "@/lib/database/supabase-repo";
 import type { InternalProjectRecord } from "@/types";
 
 export async function PATCH(
@@ -18,7 +23,9 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const updated = mutateDatabase((state) => {
+  const updated = isSupabaseServiceConfigured()
+    ? await updateProjectInSupabase(id, body, executive)
+    : mutateDatabase((state) => {
     const project = state.projects.find((p) => p.id === id || p.projectCode === id);
     if (!project) return null;
 

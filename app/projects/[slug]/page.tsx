@@ -9,10 +9,17 @@ import {
   FlaskConical,
   Layers,
 } from "lucide-react";
-import { readDatabase } from "@/lib/database/store";
+import { isSupabaseServiceConfigured, readDatabase } from "@/lib/database/store";
+import { getPublicProjectsFromDb } from "@/lib/database/supabase-repo";
 import { Breadcrumbs, StatusPill, TelemetryBadge } from "@/components/ui/Primitives";
 
 export const dynamic = "force-dynamic";
+
+async function loadPublicProjects() {
+  return isSupabaseServiceConfigured()
+    ? getPublicProjectsFromDb()
+    : readDatabase().publicProjects;
+}
 
 export async function generateMetadata({
   params,
@@ -20,8 +27,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const db = readDatabase();
-  const project = db.publicProjects.find(
+  const projects = await loadPublicProjects();
+  const project = projects.find(
     (p) => p.slug === slug && p.publishStatus === "published"
   );
   if (!project) return { title: "Project Not Found" };
@@ -37,13 +44,13 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const db = readDatabase();
-  const project = db.publicProjects.find(
+  const projects = await loadPublicProjects();
+  const project = projects.find(
     (p) => p.slug === slug && p.publishStatus === "published"
   );
   if (!project) notFound();
 
-  const related = db.publicProjects.filter(
+  const related = projects.filter(
     (p) =>
       p.publishStatus === "published" &&
       project.relatedProjectSlugs.includes(p.slug)

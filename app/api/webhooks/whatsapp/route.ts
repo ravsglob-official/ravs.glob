@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { applyVerifiedWebhookStatus } from "@/lib/notifications/orchestrator";
+import { applyVerifiedWebhookStatusAsync } from "@/lib/notifications/orchestrator";
 import { verifyMetaWebhookSignature } from "@/lib/security";
 import type { NotificationState } from "@/types";
 
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
         const nextState = statusEvent.status as NotificationState | undefined;
         if (wamid && nextState && allowedStates.has(nextState)) {
           const detail = statusEvent.errors?.[0]?.message || statusEvent.errors?.[0]?.title;
-          const job = applyVerifiedWebhookStatus(wamid, nextState, detail);
+          const job = await applyVerifiedWebhookStatusAsync(wamid, nextState, detail);
           if (job) updated += 1;
         }
       }

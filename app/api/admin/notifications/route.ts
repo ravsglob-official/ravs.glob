@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
-import { readDatabase } from "@/lib/database/store";
+import { getDatabase } from "@/lib/database/store";
 import {
   getActiveEmailProviderName,
   isEmailProviderConfigured,
@@ -11,7 +11,7 @@ export async function GET() {
   const { errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
   return NextResponse.json({
     mode: getOperationalMode(),
     providers: {

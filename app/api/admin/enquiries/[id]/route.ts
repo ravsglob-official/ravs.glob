@@ -3,9 +3,14 @@ import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
   generateId,
+  isSupabaseServiceConfigured,
   mutateDatabase,
   readDatabase,
 } from "@/lib/database/store";
+import {
+  getAdminEnquiryDetailInSupabase,
+  updateAdminEnquiryInSupabase,
+} from "@/lib/database/supabase-repo";
 import { adminEnquiryUpdateSchema } from "@/lib/security";
 import type { EnquiryStage, PriorityLevel } from "@/types";
 
@@ -17,6 +22,14 @@ export async function GET(
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;
+  if (isSupabaseServiceConfigured()) {
+    const detail = await getAdminEnquiryDetailInSupabase(id, executive.role);
+    if (!detail) {
+      return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
+    }
+    return NextResponse.json(detail);
+  }
+
   const db = readDatabase();
   const enquiry = db.enquiries.find((e) => e.id === id || e.referenceId === id);
   if (!enquiry) {
@@ -80,7 +93,20 @@ export async function PATCH(
     );
   }
 
-  const updated = mutateDatabase((state) => {
+  const updated = isSupabaseServiceConfigured()
+    ? await updateAdminEnquiryInSupabase(
+        id,
+        {
+          stage: parsed.data.stage as EnquiryStage | undefined,
+          priority: parsed.data.priority as PriorityLevel | undefined,
+          assignedExecutiveId: parsed.data.assignedExecutiveId,
+          assignedExecutiveName: parsed.data.assignedExecutiveName,
+          followUpDate: parsed.data.followUpDate,
+          internalNote: parsed.data.internalNote,
+        },
+        executive
+      )
+    : mutateDatabase((state) => {
     const enquiry = state.enquiries.find((e) => e.id === id || e.referenceId === id);
     if (!enquiry) return null;
 

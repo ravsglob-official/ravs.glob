@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { applyVerifiedWebhookStatus } from "@/lib/notifications/orchestrator";
+import { applyVerifiedWebhookStatusAsync } from "@/lib/notifications/orchestrator";
 import { verifyHmacSignature } from "@/lib/security";
 import type { NotificationState } from "@/types";
 
@@ -36,7 +36,11 @@ export async function POST(request: NextRequest) {
   const nextState = payload.type ? eventMap[payload.type] : undefined;
 
   if (providerMessageId && nextState) {
-    applyVerifiedWebhookStatus(providerMessageId, nextState, payload.data?.reason);
+    await applyVerifiedWebhookStatusAsync(
+      providerMessageId,
+      nextState,
+      payload.data?.reason
+    );
   }
 
   return NextResponse.json({ received: true });

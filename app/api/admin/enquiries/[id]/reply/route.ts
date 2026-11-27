@@ -3,8 +3,10 @@ import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
   generateId,
+  isSupabaseServiceConfigured,
   mutateDatabase,
 } from "@/lib/database/store";
+import { replyToEnquiryInSupabase } from "@/lib/database/supabase-repo";
 import { adminReplySchema } from "@/lib/security";
 
 export async function POST(
@@ -30,7 +32,14 @@ export async function POST(
     );
   }
 
-  const result = mutateDatabase((state) => {
+  const result = isSupabaseServiceConfigured()
+    ? await replyToEnquiryInSupabase(
+        id,
+        parsed.data.body,
+        parsed.data.conversationStatus,
+        executive
+      )
+    : mutateDatabase((state) => {
     const enquiry = state.enquiries.find((e) => e.id === id || e.referenceId === id);
     if (!enquiry) return null;
 

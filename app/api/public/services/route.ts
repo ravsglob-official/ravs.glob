@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
-import { readDatabase } from "@/lib/database/store";
+import { isSupabaseServiceConfigured, readDatabase } from "@/lib/database/store";
+import { getServicesFromDb } from "@/lib/database/supabase-repo";
 
 export async function GET() {
-  const db = readDatabase();
-  const published = db.services.filter((s) => s.status === "published");
+  const allServices = isSupabaseServiceConfigured()
+    ? await getServicesFromDb()
+    : readDatabase().services;
+  const published = allServices.filter((s) => s.status === "published");
   return NextResponse.json({
     count: published.length,
     services: published,

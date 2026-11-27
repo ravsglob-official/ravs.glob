@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { readDatabase } from "@/lib/database/store";
+import { isSupabaseServiceConfigured, readDatabase } from "@/lib/database/store";
+import { getPublicProjectsFromDb } from "@/lib/database/supabase-repo";
 import ProjectsBrowser from "@/components/sections/ProjectsBrowser";
 import { Breadcrumbs, SectionHeader } from "@/components/ui/Primitives";
 
@@ -11,9 +12,11 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function ProjectsPage() {
-  const db = readDatabase();
-  const published = db.publicProjects.filter((p) => p.publishStatus === "published");
+export default async function ProjectsPage() {
+  const allProjects = isSupabaseServiceConfigured()
+    ? await getPublicProjectsFromDb()
+    : readDatabase().publicProjects;
+  const published = allProjects.filter((p) => p.publishStatus === "published");
 
   return (
     <div className="pt-28 pb-20">

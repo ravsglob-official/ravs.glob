@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
-import { readDatabase } from "@/lib/database/store";
+import { getDatabase } from "@/lib/database/store";
 
 export async function GET(request: NextRequest) {
   const { executive, errorResponse } = await requireExecutive();
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const category = (searchParams.get("category") || "").trim();
   const priority = (searchParams.get("priority") || "").trim();
 
-  const db = readDatabase();
+  const db = await getDatabase();
   const filtered = db.enquiries.filter((e) => {
     const matchQ =
       !q ||

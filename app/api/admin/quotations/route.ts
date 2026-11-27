@@ -3,10 +3,15 @@ import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
   generateId,
+  getDatabase,
+  isSupabaseServiceConfigured,
   mutateDatabase,
   nextQuotationNumber,
-  readDatabase,
 } from "@/lib/database/store";
+import {
+  createQuotationInSupabase,
+  updateQuotationStatusInSupabase,
+} from "@/lib/database/supabase-repo";
 import { quotationCreateSchema } from "@/lib/security";
 import { calculateQuotationTotals } from "@/services/business";
 import type { QuotationRecord } from "@/types";
@@ -15,7 +20,7 @@ export async function GET() {
   const { errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
   return NextResponse.json({ quotations: db.quotations });
 }
 
@@ -38,7 +43,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const created = mutateDatabase((state) => {
+  const created = isSupabaseServiceConfigured()
+    ? await createQuotationInSupabase(parsed.data, executive)
+    : mutateDatabase((state) => {
     const enquiry = state.enquiries.find(
       (e) => e.id === parsed.data.enquiryId || e.referenceId === parsed.data.enquiryId
     );
@@ -119,7 +126,9 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const updated = mutateDatabase((state) => {
+  const updated = isSupabaseServiceConfigured()
+    ? await updateQuotationStatusInSupabase(body.id, body.approvalStatus, executive)
+    : mutateDatabase((state) => {
     const q = state.quotations.find((item) => item.id === body.id);
     if (!q) return null;
 

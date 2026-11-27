@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
-import { readDatabase } from "@/lib/database/store";
+import { getDatabase, isSupabaseServiceConfigured } from "@/lib/database/store";
 import { getOperationalMode } from "@/lib/security";
 import { isEmailProviderConfigured } from "@/lib/email/client";
-import { isSupabaseServiceConfigured } from "@/lib/database/store";
 
 export async function GET() {
   const { executive, errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
   const isCeo = executive.role === "CEO";
 
   const unreadMessages = db.conversations.reduce(

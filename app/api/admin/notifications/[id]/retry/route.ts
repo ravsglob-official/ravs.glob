@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
-import { appendAuditLog, mutateDatabase } from "@/lib/database/store";
+import {
+  appendAuditLog,
+  isSupabaseServiceConfigured,
+  mutateDatabase,
+} from "@/lib/database/store";
+import { appendAuditLogInSupabase } from "@/lib/database/supabase-repo";
 import { executeNotificationJob } from "@/lib/notifications/orchestrator";
 
 export async function POST(
@@ -16,17 +21,23 @@ export async function POST(
     return NextResponse.json({ error: "Notification job not found." }, { status: 404 });
   }
 
-  mutateDatabase((state) => {
-    appendAuditLog(state, {
-      actorId: executive.id,
-      actorName: executive.name,
-      actorRole: executive.role,
-      action: "notification.retried",
-      entityType: "notification_job",
-      entityId: updated.id,
-      summary: `${executive.role} retried ${updated.channel} for ${updated.referenceId} -> ${updated.state}.`,
+  const auditEntry = {
+    actorId: executive.id,
+    actorName: executive.name,
+    actorRole: executive.role,
+    action: "notification.retried",
+    entityType: "notification_job",
+    entityId: updated.id,
+    summary: `${executive.role} retried ${updated.channel} for ${updated.referenceId} -> ${updated.state}.`,
+  };
+
+  if (isSupabaseServiceConfigured()) {
+    await appendAuditLogInSupabase(auditEntry);
+  } else {
+    mutateDatabase((state) => {
+      appendAuditLog(state, auditEntry);
     });
-  });
+  }
 
   return NextResponse.json({ job: updated });
 }

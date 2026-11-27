@@ -3,16 +3,18 @@ import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
   generateId,
+  getDatabase,
+  isSupabaseServiceConfigured,
   mutateDatabase,
-  readDatabase,
 } from "@/lib/database/store";
+import { updateContentInSupabase } from "@/lib/database/supabase-repo";
 import type { PublishStatus } from "@/types";
 
 export async function GET() {
   const { errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
   return NextResponse.json({
     publicProjects: db.publicProjects,
     services: db.services,
@@ -39,7 +41,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const updated = mutateDatabase((state) => {
+  const updated = isSupabaseServiceConfigured()
+    ? await updateContentInSupabase(body, executive)
+    : mutateDatabase((state) => {
     if (body.target === "project" && body.slug) {
       const proj = state.publicProjects.find((p) => p.slug === body.slug);
       if (!proj) return null;

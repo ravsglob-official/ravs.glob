@@ -5,7 +5,7 @@ import {
   getClientIp,
   getOperationalMode,
 } from "@/lib/security";
-import { createClientEnquiry, lookupTrackedEnquiry } from "@/services/enquiries";
+import { createClientEnquiry, lookupTrackedEnquiryAsync } from "@/services/enquiries";
 import type { EnquiryCategory } from "@/types";
 
 export async function POST(request: NextRequest) {
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const tracked = lookupTrackedEnquiry(referenceId, token);
+  const tracked = await lookupTrackedEnquiryAsync(referenceId, token);
   if (!tracked) {
     return NextResponse.json(
       { error: "Invalid enquiry reference ID or access token." },

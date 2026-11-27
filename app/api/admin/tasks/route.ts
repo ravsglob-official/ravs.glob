@@ -4,9 +4,14 @@ import { requireExecutive } from "@/lib/auth/guard";
 import {
   appendAuditLog,
   generateId,
+  getDatabase,
+  isSupabaseServiceConfigured,
   mutateDatabase,
-  readDatabase,
 } from "@/lib/database/store";
+import {
+  createTaskInSupabase,
+  updateTaskInSupabase,
+} from "@/lib/database/supabase-repo";
 import type { ProjectTask } from "@/types";
 
 const createTaskSchema = z.object({
@@ -22,7 +27,7 @@ export async function GET() {
   const { errorResponse } = await requireExecutive();
   if (errorResponse) return errorResponse;
 
-  const db = readDatabase();
+  const db = await getDatabase();
   return NextResponse.json({ tasks: db.tasks, projects: db.projects });
 }
 
@@ -42,7 +47,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid task details." }, { status: 400 });
   }
 
-  const created = mutateDatabase((state) => {
+  const created = isSupabaseServiceConfigured()
+    ? await createTaskInSupabase(parsed.data, executive)
+    : mutateDatabase((state) => {
     const project = state.projects.find((p) => p.id === parsed.data.projectId);
     const now = new Date().toISOString();
     const task: ProjectTask = {
@@ -89,7 +96,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Task id is required." }, { status: 400 });
   }
 
-  const updated = mutateDatabase((state) => {
+  const updated = isSupabaseServiceConfigured()
+    ? await updateTaskInSupabase(body.id, body, executive)
+    : mutateDatabase((state) => {
     const task = state.tasks.find((t) => t.id === body.id);
     if (!task) return null;
     if (body.status) task.status = body.status;
