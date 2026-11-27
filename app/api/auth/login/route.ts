@@ -6,17 +6,24 @@ import {
 } from "@/lib/auth/session";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
-const loginSchema = z.object({
-  email: z.string().trim().email(),
-  password: z.string().min(6),
-});
+const loginSchema = z
+  .object({
+    identifier: z.string().trim().min(2).max(160).optional(),
+    username: z.string().trim().min(2).max(160).optional(),
+    email: z.string().trim().min(2).max(160).optional(),
+    password: z.string().min(6).max(200),
+  })
+  .refine(
+    (data) => Boolean(data.identifier || data.username || data.email),
+    { message: "Username or email is required." }
+  );
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   const limit = checkRateLimit(`admin-login:${ip}`, 10, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: "Too many login attempts. Please try again later." },
+      { error: "Too many login attempts. Please wait a minute and try again." },
       { status: 429 }
     );
   }
@@ -31,22 +38,29 @@ export async function POST(request: NextRequest) {
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Valid executive email and password are required." },
+      { error: "Valid username/email and password are required." },
       { status: 400 }
     );
   }
 
-  const executive = await authenticateExecutive(
-    parsed.data.email,
-    parsed.data.password
-  );
+  const identifier = (
+    parsed.data.identifier ||
+    parsed.data.username ||
+    parsed.data.email ||
+    ""
+  ).trim();
+
+  const executive = await authenticateExecutive(identifier, parsed.data.password);
   if (!executive) {
     return NextResponse.json(
-      { error: "Invalid executive credentials." },
+      { error: "Invalid credentials or account is inactive." },
       { status: 401 }
     );
   }
 
   await setExecutiveSessionCookie(executive);
-  return NextResponse.json({ executive });
+  return NextResponse.json({
+    executive,
+    mustChangePassword: Boolean(executive.mustChangePassword),
+  });
 }

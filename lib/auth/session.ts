@@ -1,8 +1,21 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
-import type { AuthenticatedExecutive } from "@/types";
+import type {
+  AuthenticatedExecutive,
+  SystemRole,
+  UserPermissions,
+} from "@/types";
 import { getOperationalMode, safeEqual } from "@/lib/security";
+import {
+  FULL_PERMISSIONS,
+  ensureBootstrapSuperAdmin,
+  findAdminUserById,
+  findAdminUserByIdentifier,
+  getDefaultPermissionsForRole,
+  verifyPassword,
+} from "@/lib/auth/users";
+import { appendAuditLog, mutateDatabase } from "@/lib/database/store";
 
 export const SESSION_COOKIE_NAME = "ravs_command_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -71,16 +84,30 @@ function getLocalExecutiveAccounts(): LocalExecutiveCredential[] {
   ];
 }
 
-interface SessionPayload {
+export interface SessionPayload {
   sub: string;
   email: string;
+  username?: string;
   name: string;
-  role: "CEO" | "CTO";
+  role: "CEO" | "CTO" | "SUPER_ADMIN" | "CO_FOUNDER" | "VIEWER";
+  systemRole?: SystemRole;
   designation: string;
-  authProvider: "supabase" | "local_session";
+  authProvider: "supabase" | "local_session" | "admin_store";
   mfaEnabled: boolean;
+  mustChangePassword?: boolean;
+  permissions?: UserPermissions;
+  sessionVersion?: number;
+  executiveProfileId?: string | null;
   exp: number;
 }
+
+const VALID_ROLES = new Set([
+  "CEO",
+  "CTO",
+  "SUPER_ADMIN",
+  "CO_FOUNDER",
+  "VIEWER",
+]);
 
 export function signSessionToken(payload: Omit<SessionPayload, "exp">): string {
   const full: SessionPayload = {
@@ -112,15 +139,31 @@ export function verifySessionToken(token: string | undefined): AuthenticatedExec
       Buffer.from(encoded, "base64url").toString("utf8")
     ) as SessionPayload;
     if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    if (parsed.role !== "CEO" && parsed.role !== "CTO") return null;
+    if (!VALID_ROLES.has(parsed.role)) return null;
+
+    const derivedSystemRole: SystemRole =
+      parsed.systemRole ||
+      (parsed.role === "CEO" || parsed.role === "CTO" || parsed.role === "SUPER_ADMIN"
+        ? "SUPER_ADMIN"
+        : parsed.role === "CO_FOUNDER"
+          ? "CO_FOUNDER"
+          : "VIEWER");
+
     return {
       id: parsed.sub,
       email: parsed.email,
+      username: parsed.username,
       name: parsed.name,
       role: parsed.role,
+      systemRole: derivedSystemRole,
       designation: parsed.designation,
       authProvider: parsed.authProvider,
       mfaEnabled: parsed.mfaEnabled,
+      mustChangePassword: Boolean(parsed.mustChangePassword),
+      permissions:
+        parsed.permissions || getDefaultPermissionsForRole(derivedSystemRole),
+      sessionVersion: parsed.sessionVersion,
+      executiveProfileId: parsed.executiveProfileId ?? null,
     };
   } catch {
     return null;
@@ -148,81 +191,266 @@ export function isSupabaseAuthConfigured(): boolean {
   return Boolean(getSupabaseAuthConfig());
 }
 
+function recordAuthAudit(
+  actorId: string,
+  actorName: string,
+  actorRole: string,
+  action: string,
+  summary: string,
+  result: "SUCCESS" | "FAILURE" | "DENIED"
+): void {
+  try {
+    mutateDatabase((state) => {
+      appendAuditLog(state, {
+        actorId,
+        actorName,
+        actorRole,
+        action,
+        entityType: "auth_session",
+        entityId: actorId,
+        summary,
+        result,
+      });
+    });
+  } catch {
+    // Audit logging should never crash auth flow
+  }
+}
+
 export async function authenticateExecutive(
-  emailInput: string,
+  identifierInput: string,
   password: string
 ): Promise<AuthenticatedExecutive | null> {
-  const email = emailInput.trim().toLowerCase();
-  if (!email || !password) return null;
+  const identifier = identifierInput.trim().toLowerCase();
+  if (!identifier || !password) return null;
 
-  // 1. Try Supabase Auth when configured
+  // Ensure bootstrap admin exists (never overwrites existing accounts)
+  ensureBootstrapSuperAdmin();
+
+  // 1. Try Supabase Auth when configured and identifier looks like an email
   const supabaseConfig = getSupabaseAuthConfig();
-  if (supabaseConfig) {
+  if (supabaseConfig && identifier.includes("@")) {
     const supabase = createClient(supabaseConfig.url, supabaseConfig.key);
     const { data, error } = await supabase.auth.signInWithPassword({
-      email,
+      email: identifier,
       password,
     });
     if (!error && data.user) {
       const roleMeta = (data.user.app_metadata?.role ||
         data.user.user_metadata?.role) as string | undefined;
       if (roleMeta === "CEO" || roleMeta === "CTO") {
-        return {
+        const exec: AuthenticatedExecutive = {
           id: data.user.id,
-          email: data.user.email || email,
+          email: data.user.email || identifier,
           name:
             roleMeta === "CEO"
               ? "RAMKRISHNAMOORTHY KR"
               : "SARVESH R",
           role: roleMeta,
+          systemRole: "SUPER_ADMIN",
           designation:
             roleMeta === "CEO"
               ? "Co-Founder & Chief Executive Officer — CEO"
               : "Co-Founder & Chief Technology Officer — CTO",
           authProvider: "supabase",
           mfaEnabled: Boolean(data.user.factors && data.user.factors.length > 0),
+          mustChangePassword: false,
+          permissions: { ...FULL_PERMISSIONS },
         };
+        recordAuthAudit(
+          exec.id,
+          exec.name,
+          exec.role,
+          "auth.login",
+          `Successful Supabase executive login (${exec.role}).`,
+          "SUCCESS"
+        );
+        return exec;
       }
-    }
-    if (getOperationalMode() === "production") {
-      return null;
     }
   }
 
-  // 2. Local development executive accounts (two individual accounts: CEO & CTO)
+  // 2. Check managed admin / co-founder / viewer user accounts (supports username OR email)
+  const storeUser = findAdminUserByIdentifier(identifier);
+  if (storeUser) {
+    if (storeUser.status !== "ACTIVE") {
+      recordAuthAudit(
+        storeUser.id,
+        storeUser.fullName,
+        storeUser.role,
+        "auth.login_denied",
+        `Login blocked for inactive/deleted account '${storeUser.username}'.`,
+        "DENIED"
+      );
+      return null;
+    }
+
+    // Enforce expiration of unused temporary credentials
+    if (
+      storeUser.mustChangePassword &&
+      storeUser.tempPasswordExpiresAt &&
+      new Date(storeUser.tempPasswordExpiresAt).getTime() < Date.now()
+    ) {
+      recordAuthAudit(
+        storeUser.id,
+        storeUser.fullName,
+        storeUser.role,
+        "auth.temp_password_expired",
+        `Login denied for '${storeUser.username}' because temporary credentials expired.`,
+        "DENIED"
+      );
+      return null;
+    }
+
+    if (!verifyPassword(password, storeUser.passwordHash, storeUser.passwordSalt)) {
+      recordAuthAudit(
+        storeUser.id,
+        storeUser.fullName,
+        storeUser.role,
+        "auth.login_failed",
+        `Failed login attempt for '${storeUser.username}'.`,
+        "FAILURE"
+      );
+      return null;
+    }
+
+    // Record lastLoginAt
+    mutateDatabase((state) => {
+      const target = state.adminUsers.find((u) => u.id === storeUser.id);
+      if (target) {
+        target.lastLoginAt = new Date().toISOString();
+      }
+      appendAuditLog(state, {
+        actorId: storeUser.id,
+        actorName: storeUser.fullName,
+        actorRole: storeUser.role,
+        action: "auth.login",
+        entityType: "auth_session",
+        entityId: storeUser.id,
+        summary: `Successful login for '${storeUser.username}' (${storeUser.role}).`,
+        result: "SUCCESS",
+      });
+    });
+
+    return {
+      id: storeUser.id,
+      email: storeUser.email,
+      username: storeUser.username,
+      name: storeUser.fullName,
+      role: storeUser.role,
+      systemRole: storeUser.role,
+      designation: storeUser.executiveDesignation || storeUser.role,
+      authProvider: "admin_store",
+      mfaEnabled: false,
+      mustChangePassword: storeUser.mustChangePassword,
+      permissions: storeUser.permissions,
+      sessionVersion: storeUser.sessionVersion,
+      executiveProfileId: storeUser.executiveProfileId,
+    };
+  }
+
+  // 3. Preserve local development executive accounts (CEO & CTO)
   const localAccounts = getLocalExecutiveAccounts();
-  const match = localAccounts.find((acc) => acc.email === email);
-  if (!match) return null;
+  const match = localAccounts.find((acc) => acc.email === identifier);
+  if (!match) {
+    recordAuthAudit(
+      "unknown",
+      identifier,
+      "ANONYMOUS",
+      "auth.login_failed",
+      `Failed login attempt for unknown identifier '${identifier}'.`,
+      "FAILURE"
+    );
+    return null;
+  }
 
   const candidateHash = hashPasswordScrypt(password, match.salt);
-  if (!safeEqual(candidateHash, match.passwordHash)) return null;
+  if (!safeEqual(candidateHash, match.passwordHash)) {
+    recordAuthAudit(
+      match.id,
+      match.name,
+      match.role,
+      "auth.login_failed",
+      `Failed login attempt for executive account '${match.email}'.`,
+      "FAILURE"
+    );
+    return null;
+  }
+
+  recordAuthAudit(
+    match.id,
+    match.name,
+    match.role,
+    "auth.login",
+    `Successful local executive login (${match.role}).`,
+    "SUCCESS"
+  );
 
   return {
     id: match.id,
     email: match.email,
     name: match.name,
     role: match.role,
+    systemRole: "SUPER_ADMIN",
     designation: match.designation,
     authProvider: "local_session",
     mfaEnabled: false,
+    mustChangePassword: false,
+    permissions: { ...FULL_PERMISSIONS },
   };
 }
 
 export async function getAuthenticatedExecutive(): Promise<AuthenticatedExecutive | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return verifySessionToken(token);
+  const session = verifySessionToken(token);
+  if (!session) return null;
+
+  // Enforce real-time session revocation & live permission sync for admin_store accounts
+  if (session.authProvider === "admin_store") {
+    const liveUser = findAdminUserById(session.id);
+    if (!liveUser || liveUser.status !== "ACTIVE") {
+      return null;
+    }
+    if (
+      session.sessionVersion !== undefined &&
+      liveUser.sessionVersion !== session.sessionVersion
+    ) {
+      return null;
+    }
+    return {
+      ...session,
+      email: liveUser.email,
+      username: liveUser.username,
+      name: liveUser.fullName,
+      role: liveUser.role,
+      systemRole: liveUser.role,
+      designation: liveUser.executiveDesignation || liveUser.role,
+      mustChangePassword: liveUser.mustChangePassword,
+      permissions: liveUser.permissions,
+      sessionVersion: liveUser.sessionVersion,
+      executiveProfileId: liveUser.executiveProfileId,
+    };
+  }
+
+  return session;
 }
 
 export async function setExecutiveSessionCookie(executive: AuthenticatedExecutive): Promise<void> {
   const token = signSessionToken({
     sub: executive.id,
     email: executive.email,
+    username: executive.username,
     name: executive.name,
     role: executive.role,
+    systemRole: executive.systemRole,
     designation: executive.designation,
     authProvider: executive.authProvider,
     mfaEnabled: executive.mfaEnabled,
+    mustChangePassword: executive.mustChangePassword,
+    permissions: executive.permissions,
+    sessionVersion: executive.sessionVersion,
+    executiveProfileId: executive.executiveProfileId,
   });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {

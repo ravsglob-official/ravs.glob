@@ -13,7 +13,9 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { executive, errorResponse } = await requireExecutive();
+  const { executive, errorResponse } = await requireExecutive({
+    permission: "manageEnquiries",
+  });
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;

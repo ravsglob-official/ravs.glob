@@ -12,16 +12,49 @@ import {
 } from "@/hooks/useEnvironment";
 import type { ExecutiveProfile } from "@/types";
 
+function ensureSolarExecutives(input?: ExecutiveProfile[]): ExecutiveProfile[] {
+  const base = input && input.length > 0 ? input : OFFICIAL_EXECUTIVES;
+  const visible = base.filter(
+    (e) => e.isActive !== false && e.showInSolarSystem !== false
+  );
+  const list = visible.length > 0 ? visible : OFFICIAL_EXECUTIVES;
+
+  // Guarantee RAMKRISHNAMOORTHY KR (CEO) is present unless explicitly hidden by admin
+  const explicitlyHiddenCeo = base.some(
+    (e) =>
+      (e.slug === "ramkrishnamoorthy-kr" || e.roleCode === "CEO") &&
+      (e.showInSolarSystem === false || e.isActive === false)
+  );
+  const hasCeo = list.some(
+    (e) =>
+      e.slug === "ramkrishnamoorthy-kr" ||
+      e.roleCode === "CEO" ||
+      e.name.toUpperCase().includes("RAMKRISHNAMOORTHY")
+  );
+  const ceoDefault = OFFICIAL_EXECUTIVES.find((e) => e.roleCode === "CEO");
+  const finalList =
+    !hasCeo && !explicitlyHiddenCeo && ceoDefault ? [ceoDefault, ...list] : list;
+
+  // Dynamically space orbital angles evenly so adding/removing nodes never breaks the layout
+  return finalList.map((exec, idx, arr) => ({
+    ...exec,
+    orbitAngle: ((Math.PI * 2) / Math.max(arr.length, 1)) * idx,
+  }));
+}
+
 function LeadershipOrbit({
+  executives,
   selectedId,
   onSelect,
   active,
 }: {
+  executives: ExecutiveProfile[];
   selectedId: string;
   onSelect: (exec: ExecutiveProfile) => void;
   active: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   useFrame((_, delta) => {
     if (!active) return;
@@ -30,7 +63,7 @@ function LeadershipOrbit({
     }
   });
 
-  const radius = 3.1;
+  const radius = executives.length > 6 ? 3.5 : 3.1;
 
   return (
     <group ref={groupRef}>
@@ -49,41 +82,50 @@ function LeadershipOrbit({
         <meshBasicMaterial color="#2563EB" transparent opacity={0.45} />
       </mesh>
 
-      {/* Five Equal Co-Founder Orbital Nodes */}
-      {OFFICIAL_EXECUTIVES.map((exec) => {
+      {/* Dynamic Co-Founder Orbital Nodes (including RAMKRISHNAMOORTHY KR — CEO) */}
+      {executives.map((exec) => {
         const x = Math.cos(exec.orbitAngle) * radius;
         const z = Math.sin(exec.orbitAngle) * radius;
         const pos: [number, number, number] = [x, 0, z];
         const isSelected = selectedId === exec.id;
+        const isHovered = hoveredId === exec.id;
 
         return (
           <group key={exec.id}>
             <Line
               points={[[0, 0, 0], pos]}
-              color={isSelected ? "#00E5FF" : "#2563EB"}
+              color={isSelected || isHovered ? "#00E5FF" : "#2563EB"}
               transparent
-              opacity={isSelected ? 0.9 : 0.35}
+              opacity={isSelected ? 0.9 : isHovered ? 0.65 : 0.35}
             />
             <mesh
               position={pos}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                setHoveredId(exec.id);
+              }}
+              onPointerOut={() => setHoveredId(null)}
               onClick={(e) => {
                 e.stopPropagation();
                 onSelect(exec);
               }}
             >
-              <sphereGeometry args={[isSelected ? 0.36 : 0.27, 20, 20]} />
+              <sphereGeometry
+                args={[isSelected ? 0.36 : isHovered ? 0.31 : 0.27, 20, 20]}
+              />
               <meshStandardMaterial
                 color={exec.accentColor}
                 emissive={exec.accentColor}
-                emissiveIntensity={isSelected ? 1.0 : 0.4}
+                emissiveIntensity={isSelected ? 1.0 : isHovered ? 0.75 : 0.4}
               />
-              <Html distanceFactor={10} position={[0, 0.52, 0]} center>
+              <Html distanceFactor={10} position={[0, 0.56, 0]} center>
                 <button
                   type="button"
                   onClick={() => onSelect(exec)}
+                  title={`${exec.name} — ${exec.designation}`}
                   className={`whitespace-nowrap rounded border px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider transition ${
                     isSelected
-                      ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF]"
+                      ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF] shadow-md shadow-[#00E5FF]/25"
                       : "border-[#BFC9D9]/30 bg-[#05070D]/85 text-white hover:border-[#00E5FF]"
                   }`}
                 >
@@ -99,7 +141,7 @@ function LeadershipOrbit({
 }
 
 function DepartmentVisualizer({ exec }: { exec: ExecutiveProfile }) {
-  const labels: Record<ExecutiveProfile["visualizationKey"], { title: string; metrics: string[] }> = {
+  const labels: Record<string, { title: string; metrics: string[] }> = {
     ceo: {
       title: "Strategic AI & Commercialization Architecture",
       metrics: ["Vision Alignment", "AI R&D Pipeline", "Client Partnerships", "Product Execution"],
@@ -122,7 +164,10 @@ function DepartmentVisualizer({ exec }: { exec: ExecutiveProfile }) {
     },
   };
 
-  const viz = labels[exec.visualizationKey];
+  const viz = labels[exec.visualizationKey] || {
+    title: exec.department,
+    metrics: exec.responsibilities.slice(0, 4),
+  };
 
   return (
     <div className="mt-5 rounded-lg border border-[#00E5FF]/20 bg-[#05070D]/80 p-4">
@@ -148,9 +193,11 @@ function DepartmentVisualizer({ exec }: { exec: ExecutiveProfile }) {
 }
 
 export default function LeadershipNetworkScene({
+  executives,
   selectedId,
   onSelect,
 }: {
+  executives?: ExecutiveProfile[];
   selectedId: string;
   onSelect: (exec: ExecutiveProfile) => void;
 }) {
@@ -159,8 +206,9 @@ export default function LeadershipNetworkScene({
   const reducedMotion = useReducedMotion();
   const pageVisible = usePageVisible();
 
+  const solarExecutives = ensureSolarExecutives(executives);
   const selected =
-    OFFICIAL_EXECUTIVES.find((e) => e.id === selectedId) || OFFICIAL_EXECUTIVES[0];
+    solarExecutives.find((e) => e.id === selectedId) || solarExecutives[0];
   const use3D = viewMode === "3d" && webglSupported && !reducedMotion;
 
   return (
@@ -168,7 +216,7 @@ export default function LeadershipNetworkScene({
       <div className="lg:col-span-7">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#00E5FF]">
-            Five Minds · Orbital Leadership Network
+            {solarExecutives.length} Co-Founders · Orbital Leadership Network
           </span>
           <div className="flex gap-2">
             <button
@@ -199,11 +247,12 @@ export default function LeadershipNetworkScene({
 
         {use3D ? (
           <div className="h-[400px] w-full overflow-hidden rounded-xl border border-[#BFC9D9]/15 bg-[#05070D]">
-            <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3.2, 6.4], fov: 45 }}>
+            <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3.2, 6.6], fov: 45 }}>
               <ambientLight intensity={0.55} />
               <pointLight position={[5, 6, 5]} intensity={1.7} color="#00E5FF" />
               <pointLight position={[-5, -4, -5]} intensity={1.2} color="#2563EB" />
               <LeadershipOrbit
+                executives={solarExecutives}
                 selectedId={selected.id}
                 onSelect={onSelect}
                 active={pageVisible}
@@ -213,7 +262,7 @@ export default function LeadershipNetworkScene({
           </div>
         ) : (
           <div className="grid gap-3 rounded-xl border border-[#BFC9D9]/15 bg-[#0B1220] p-5 sm:grid-cols-2">
-            {OFFICIAL_EXECUTIVES.map((exec) => (
+            {solarExecutives.map((exec) => (
               <button
                 key={exec.id}
                 type="button"
@@ -239,6 +288,24 @@ export default function LeadershipNetworkScene({
             ))}
           </div>
         )}
+
+        {/* Quick Executive Node Selector Strip (guarantees instant 1-click access to all nodes including CEO) */}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {solarExecutives.map((exec) => (
+            <button
+              key={exec.id}
+              type="button"
+              onClick={() => onSelect(exec)}
+              className={`rounded-md border px-2.5 py-1 font-mono text-[10px] transition ${
+                selected.id === exec.id
+                  ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
+                  : "border-[#BFC9D9]/15 bg-[#0B1220] text-[#BFC9D9] hover:border-[#00E5FF]/40 hover:text-white"
+              }`}
+            >
+              {exec.name} ({exec.roleCode})
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="ravs-panel rounded-xl p-6 lg:col-span-5">

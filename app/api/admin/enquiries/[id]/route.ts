@@ -18,12 +18,15 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { executive, errorResponse } = await requireExecutive();
+  const { executive, errorResponse } = await requireExecutive({
+    permission: "manageEnquiries",
+  });
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;
   if (isSupabaseServiceConfigured()) {
-    const detail = await getAdminEnquiryDetailInSupabase(id, executive.role);
+    const viewerRole = executive.role === "CEO" ? "CEO" : "CTO";
+    const detail = await getAdminEnquiryDetailInSupabase(id, viewerRole);
     if (!detail) {
       return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
     }
@@ -74,7 +77,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { executive, errorResponse } = await requireExecutive();
+  const { executive, errorResponse } = await requireExecutive({
+    permission: "manageEnquiries",
+  });
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;

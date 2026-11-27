@@ -10,7 +10,7 @@ export default function Footer() {
   const pathname = usePathname();
   const { openConnect } = useRavsConnect();
 
-  if (pathname?.startsWith("/admin")) return null;
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/co-founder")) return null;
 
   return (
     <footer className="border-t border-[#BFC9D9]/12 bg-[#05070D]">

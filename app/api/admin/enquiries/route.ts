@@ -3,7 +3,9 @@ import { requireExecutive } from "@/lib/auth/guard";
 import { getDatabase } from "@/lib/database/store";
 
 export async function GET(request: NextRequest) {
-  const { executive, errorResponse } = await requireExecutive();
+  const { executive, errorResponse } = await requireExecutive({
+    permission: "manageEnquiries",
+  });
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);

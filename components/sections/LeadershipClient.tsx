@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { CheckCircle2, MessageSquare } from "lucide-react";
 import { COMPANY_INFO, OFFICIAL_EXECUTIVES } from "@/config/company";
 import { useRavsConnect } from "@/components/communication/RavsConnectContext";
 import { Breadcrumbs, SectionHeader } from "@/components/ui/Primitives";
+import type { ExecutiveProfile } from "@/types";
 
 const LeadershipNetworkScene = dynamic(
   () => import("@/components/three/LeadershipNetworkScene"),
@@ -22,8 +23,31 @@ const LeadershipNetworkScene = dynamic(
 );
 
 export default function LeadershipClient() {
+  const [executives, setExecutives] = useState<ExecutiveProfile[]>(OFFICIAL_EXECUTIVES);
   const [selectedId, setSelectedId] = useState(OFFICIAL_EXECUTIVES[0].id);
   const { openConnect } = useRavsConnect();
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/leadership")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.executives) && data.executives.length > 0) {
+          setExecutives(data.executives);
+          setSelectedId((prev) =>
+            data.executives.some((e: ExecutiveProfile) => e.id === prev)
+              ? prev
+              : data.executives[0].id
+          );
+        }
+      })
+      .catch(() => {
+        // Gracefully retain OFFICIAL_EXECUTIVES fallback
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="pt-28 pb-20">
@@ -41,6 +65,7 @@ export default function LeadershipClient() {
         {/* Interactive 3D / 2D Executive Network */}
         <div className="mt-10">
           <LeadershipNetworkScene
+            executives={executives}
             selectedId={selectedId}
             onSelect={(exec) => setSelectedId(exec.id)}
           />
@@ -66,7 +91,7 @@ export default function LeadershipClient() {
         </div>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {OFFICIAL_EXECUTIVES.map((exec) => {
+          {executives.map((exec) => {
             const isSelected = selectedId === exec.id;
             return (
               <article

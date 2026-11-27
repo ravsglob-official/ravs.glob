@@ -54,6 +54,7 @@ export const OFFICIAL_EXECUTIVES: ExecutiveProfile[] = [
       "Project architecture",
       "Research and development",
       "Client relationships",
+      "Strategic leadership",
       "Strategic decision-making",
       "Project execution",
       "Technology commercialization",
@@ -61,6 +62,10 @@ export const OFFICIAL_EXECUTIVES: ExecutiveProfile[] = [
     visualizationKey: "ceo",
     accentColor: "#00E5FF",
     orbitAngle: 0,
+    displayOrder: 1,
+    showOnPublicLeadership: true,
+    showInSolarSystem: true,
+    isActive: true,
   },
   {
     id: "exec-cto",
@@ -255,6 +260,7 @@ export const ENQUIRY_STAGES: EnquiryStage[] = [
   "New",
   "Reviewed",
   "Contacted",
+  "Under Discussion",
   "Requirement Analysis",
   "Quotation Sent",
   "Negotiation",
@@ -262,8 +268,10 @@ export const ENQUIRY_STAGES: EnquiryStage[] = [
   "In Progress",
   "Testing",
   "Ready for Delivery",
+  "Resolved",
   "Completed",
   "Closed",
+  "Archived",
 ];
 
 export const RAVS_CONNECT_OPTIONS = [

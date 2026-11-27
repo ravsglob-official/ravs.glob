@@ -780,6 +780,7 @@ export async function loadSupabaseState(): Promise<LocalDatabaseState> {
     sequenceEnquiry: enquiries.length,
     sequenceQuotation: quotations.length,
     sequenceProject: projects.length,
+    adminUsers: [],
     clients,
     enquiries,
     conversations,

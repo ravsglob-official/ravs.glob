@@ -35,6 +35,10 @@ interface OverviewResponse {
   metrics: {
     totalEnquiries: number;
     newEnquiries: number;
+    pendingEnquiries?: number;
+    resolvedEnquiries?: number;
+    activeCoFounders?: number;
+    activeUserAccounts?: number;
     unreadMessages: number;
     pendingQuotations: number;
     confirmedProjects: number;
@@ -83,17 +87,17 @@ export default function AdminOverviewClient({
     ? [
         { label: "Total Enquiries", value: data.metrics.totalEnquiries, tone: "text-white" },
         { label: "New Enquiries", value: data.metrics.newEnquiries, tone: "text-[#00E5FF]" },
-        { label: "Unread Messages", value: data.metrics.unreadMessages, tone: "text-amber-300" },
-        { label: "Pending Quotations", value: data.metrics.pendingQuotations, tone: "text-[#93C5FD]" },
-        { label: "Confirmed Projects", value: data.metrics.confirmedProjects, tone: "text-emerald-300" },
-        { label: "Projects In Progress", value: data.metrics.projectsInProgress, tone: "text-[#00E5FF]" },
-        { label: "Upcoming Deadlines (30d)", value: data.metrics.upcomingDeadlines, tone: "text-amber-300" },
-        { label: "Completed Projects", value: data.metrics.completedProjects, tone: "text-emerald-300" },
+        { label: "Pending Enquiries", value: data.metrics.pendingEnquiries ?? 0, tone: "text-amber-300" },
+        { label: "Resolved Enquiries", value: data.metrics.resolvedEnquiries ?? 0, tone: "text-emerald-300" },
+        { label: "Active Co-Founders", value: data.metrics.activeCoFounders ?? 5, tone: "text-[#00E5FF]" },
+        { label: "Active User Accounts", value: data.metrics.activeUserAccounts ?? 0, tone: "text-[#93C5FD]" },
         {
-          label: "Notification Failures",
+          label: "Failed Notifications",
           value: data.metrics.notificationFailures,
           tone: data.metrics.notificationFailures > 0 ? "text-rose-400" : "text-emerald-300",
         },
+        { label: "Unread Messages", value: data.metrics.unreadMessages, tone: "text-amber-300" },
+        { label: "Projects In Progress", value: data.metrics.projectsInProgress, tone: "text-[#00E5FF]" },
       ]
     : [];
 

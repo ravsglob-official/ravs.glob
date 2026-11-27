@@ -31,8 +31,9 @@ export default function Navbar() {
     null
   );
 
-  // Hide public navbar inside /admin executive workspace
-  const isAdminRoute = pathname?.startsWith("/admin");
+  // Hide public navbar inside /admin and /co-founder private workspaces
+  const isAdminRoute =
+    pathname?.startsWith("/admin") || pathname?.startsWith("/co-founder");
 
   useEffect(() => {
     const onScroll = () => {

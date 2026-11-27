@@ -2,12 +2,27 @@ export type OperationalMode = "local" | "integration" | "production";
 
 export type ExecutiveRoleCode = "CEO" | "CTO" | "CSMO" | "CEMO" | "CFOO";
 
+export type SystemRole = "SUPER_ADMIN" | "CO_FOUNDER" | "VIEWER";
+
+export type AccountStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED" | "DELETED";
+
+export interface UserPermissions {
+  viewDashboard: boolean;
+  manageEnquiries: boolean;
+  manageProjects: boolean;
+  manageCoFounders: boolean;
+  manageUsers: boolean;
+  viewNotifications: boolean;
+  viewActivityLogs: boolean;
+  manageSettings: boolean;
+}
+
 export interface ExecutiveProfile {
   id: string;
   slug: string;
   name: string;
   initials: string;
-  roleCode: ExecutiveRoleCode;
+  roleCode: ExecutiveRoleCode | string;
   designation: string;
   department: string;
   titleApprovalPending: boolean;
@@ -16,7 +31,42 @@ export interface ExecutiveProfile {
   visualizationKey: "ceo" | "cto" | "csmo" | "cemo" | "cfoo";
   accentColor: string;
   orbitAngle: number;
+  // Additive leadership & synchronization fields
+  biography?: string;
+  technicalSkills?: string[];
+  linkedinUrl?: string;
+  profilePhotoUrl?: string;
+  displayOrder?: number;
+  showOnPublicLeadership?: boolean;
+  showInSolarSystem?: boolean;
+  isActive?: boolean;
+  accountUserId?: string | null;
 }
+
+export interface AdminUserRecord {
+  id: string;
+  username: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  executiveDesignation: string;
+  department: string;
+  role: SystemRole;
+  status: AccountStatus;
+  executiveProfileId: string | null;
+  passwordHash: string;
+  passwordSalt: string;
+  mustChangePassword: boolean;
+  tempPasswordExpiresAt: string | null;
+  sessionVersion: number;
+  permissions: UserPermissions;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export type PublicAdminUser = Omit<AdminUserRecord, "passwordHash" | "passwordSalt">;
 
 export interface ProcessStep {
   number: string;
@@ -109,6 +159,7 @@ export type EnquiryStage =
   | "New"
   | "Reviewed"
   | "Contacted"
+  | "Under Discussion"
   | "Requirement Analysis"
   | "Quotation Sent"
   | "Negotiation"
@@ -116,8 +167,10 @@ export type EnquiryStage =
   | "In Progress"
   | "Testing"
   | "Ready for Delivery"
+  | "Resolved"
   | "Completed"
-  | "Closed";
+  | "Closed"
+  | "Archived";
 
 export type PriorityLevel = "Low" | "Medium" | "High" | "Urgent";
 
@@ -363,6 +416,7 @@ export interface AuditLogRecord {
   entityType: string;
   entityId: string;
   summary: string;
+  result?: "SUCCESS" | "FAILURE" | "DENIED";
   createdAt: string;
 }
 
@@ -398,9 +452,15 @@ export interface CompanySettingsRecord {
 export interface AuthenticatedExecutive {
   id: string;
   email: string;
+  username?: string;
   name: string;
-  role: "CEO" | "CTO";
+  role: "CEO" | "CTO" | "SUPER_ADMIN" | "CO_FOUNDER" | "VIEWER";
+  systemRole?: SystemRole;
   designation: string;
-  authProvider: "supabase" | "local_session";
+  authProvider: "supabase" | "local_session" | "admin_store";
   mfaEnabled: boolean;
+  mustChangePassword?: boolean;
+  permissions?: UserPermissions;
+  sessionVersion?: number;
+  executiveProfileId?: string | null;
 }

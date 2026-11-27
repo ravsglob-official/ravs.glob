@@ -21,6 +21,7 @@ export default function EnquiriesCrmClient({
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
   const [view, setView] = useState<"kanban" | "table">("kanban");
   const [q, setQ] = useState("");
+  const [stageFilter, setStageFilter] = useState("ALL");
   const [category, setCategory] = useState("ALL");
   const [priority, setPriority] = useState("ALL");
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -28,6 +29,7 @@ export default function EnquiriesCrmClient({
   const load = useCallback(async () => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
+    if (stageFilter !== "ALL") params.set("stage", stageFilter);
     if (category !== "ALL") params.set("category", category);
     if (priority !== "ALL") params.set("priority", priority);
     const res = await fetch(`/api/admin/enquiries?${params.toString()}`);
@@ -35,7 +37,7 @@ export default function EnquiriesCrmClient({
       const data = await res.json();
       setEnquiries(data.enquiries);
     }
-  }, [q, category, priority]);
+  }, [q, stageFilter, category, priority]);
 
   useEffect(() => {
     load();
@@ -110,6 +112,17 @@ export default function EnquiriesCrmClient({
               className="w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] py-2 pl-9 pr-3 text-xs text-white focus:border-[#00E5FF] focus:outline-none"
             />
           </div>
+
+          <select
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value)}
+            className="rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3 py-2 text-xs text-white"
+          >
+            <option value="ALL">All Statuses</option>
+            {ENQUIRY_STAGES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
 
           <select
             value={category}

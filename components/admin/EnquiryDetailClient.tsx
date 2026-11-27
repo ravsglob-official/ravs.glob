@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Briefcase, FileSpreadsheet, Send } from "lucide-react";
-import { ENQUIRY_STAGES } from "@/config/company";
+import { ArrowLeft, Archive, Briefcase, FileSpreadsheet, Send } from "lucide-react";
+import { ENQUIRY_STAGES, OFFICIAL_EXECUTIVES } from "@/config/company";
 import type {
   AuditLogRecord,
   AuthenticatedExecutive,
   EnquiryRecord,
   EnquiryStage,
+  ExecutiveProfile,
   InternalNoteRecord,
   MessageRecord,
   NotificationJobRecord,
@@ -33,10 +34,20 @@ export default function EnquiryDetailClient({
   } | null>(null);
   const [reply, setReply] = useState("");
   const [note, setNote] = useState("");
+  const [coFounders, setCoFounders] = useState<ExecutiveProfile[]>(OFFICIAL_EXECUTIVES);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/enquiries/${enquiryId}`);
+    const [res, leadRes] = await Promise.all([
+      fetch(`/api/admin/enquiries/${enquiryId}`),
+      fetch("/api/public/leadership"),
+    ]);
     if (res.ok) setData(await res.json());
+    if (leadRes.ok) {
+      const leadData = await leadRes.json();
+      if (Array.isArray(leadData.executives) && leadData.executives.length > 0) {
+        setCoFounders(leadData.executives);
+      }
+    }
   }, [enquiryId]);
 
   useEffect(() => {
@@ -138,10 +149,13 @@ export default function EnquiryDetailClient({
               <dl className="mt-6 grid gap-3 border-t border-[#BFC9D9]/12 pt-4 text-xs sm:grid-cols-2">
                 <div><dt className="text-[#BFC9D9]">Client</dt><dd className="text-white font-medium">{data.enquiry.clientName}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Email</dt><dd className="text-white">{data.enquiry.clientEmail}</dd></div>
+                <div><dt className="text-[#BFC9D9]">Phone</dt><dd className="text-white">{data.enquiry.clientPhone || "Not provided"}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Organization</dt><dd className="text-white">{data.enquiry.organization || "N/A"}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Category</dt><dd className="text-white">{data.enquiry.category}</dd></div>
+                <div><dt className="text-[#BFC9D9]">Assigned Co-Founder</dt><dd className="text-[#00E5FF] font-medium">{data.enquiry.assignedExecutiveName || "Unassigned"}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Estimated Budget (INR)</dt><dd className="text-white">{data.enquiry.estimatedBudgetInr}</dd></div>
                 <div><dt className="text-[#BFC9D9]">Expected Deadline</dt><dd className="text-white">{data.enquiry.expectedDeadline || "Flexible"}</dd></div>
+                <div><dt className="text-[#BFC9D9]">Submitted On</dt><dd className="text-white">{new Date(data.enquiry.createdAt).toLocaleString()}</dd></div>
                 {data.enquiry.hardwareRequirements ? (
                   <div className="sm:col-span-2"><dt className="text-[#BFC9D9]">Hardware Requirements</dt><dd className="text-white">{data.enquiry.hardwareRequirements}</dd></div>
                 ) : null}
@@ -226,6 +240,27 @@ export default function EnquiryDetailClient({
                 </select>
               </div>
               <div>
+                <label className="block font-mono text-[11px] text-[#BFC9D9]">Assigned Co-Founder</label>
+                <select
+                  value={data.enquiry.assignedExecutiveId || ""}
+                  onChange={(e) => {
+                    const selectedExec = coFounders.find((c) => c.id === e.target.value);
+                    patchEnquiry({
+                      assignedExecutiveId: selectedExec ? selectedExec.id : null,
+                      assignedExecutiveName: selectedExec ? selectedExec.name : null,
+                    });
+                  }}
+                  className="mt-1 w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3 py-2 text-white"
+                >
+                  <option value="">Unassigned</option>
+                  {coFounders.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.roleCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className="block font-mono text-[11px] text-[#BFC9D9]">Follow-Up Date</label>
                 <input
                   type="date"
@@ -234,6 +269,15 @@ export default function EnquiryDetailClient({
                   className="mt-1 w-full rounded border border-[#BFC9D9]/20 bg-[#05070D] px-3 py-2 text-white"
                 />
               </div>
+              {data.enquiry.stage !== "Archived" ? (
+                <button
+                  type="button"
+                  onClick={() => patchEnquiry({ stage: "Archived" })}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-[#BFC9D9]/25 bg-[#05070D] px-3 py-2 font-mono text-[11px] text-[#BFC9D9] transition hover:border-amber-400/50 hover:text-amber-300"
+                >
+                  <Archive className="h-3.5 w-3.5" /> Archive Enquiry
+                </button>
+              ) : null}
             </div>
 
             {/* Notification Jobs for this Enquiry */}

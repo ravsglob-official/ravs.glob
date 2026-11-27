@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { requireExecutive } from "@/lib/auth/guard";
+import { listAdminUsers } from "@/lib/auth/users";
 import { getDatabase, isSupabaseServiceConfigured } from "@/lib/database/store";
 import { getOperationalMode } from "@/lib/security";
 import { isEmailProviderConfigured } from "@/lib/email/client";
 
 export async function GET() {
-  const { executive, errorResponse } = await requireExecutive();
+  const { executive, errorResponse } = await requireExecutive({
+    permission: "viewDashboard",
+  });
   if (errorResponse) return errorResponse;
 
   const db = await getDatabase();
+  const adminUsers = listAdminUsers();
   const isCeo = executive.role === "CEO";
 
   const unreadMessages = db.conversations.reduce(
@@ -16,9 +20,16 @@ export async function GET() {
     0
   );
 
+  const resolvedStages = new Set(["Resolved", "Completed"]);
+  const closedOrArchivedStages = new Set(["Resolved", "Completed", "Closed", "Archived"]);
+
   const metrics = {
     totalEnquiries: db.enquiries.length,
     newEnquiries: db.enquiries.filter((e) => e.stage === "New").length,
+    pendingEnquiries: db.enquiries.filter((e) => !closedOrArchivedStages.has(e.stage)).length,
+    resolvedEnquiries: db.enquiries.filter((e) => resolvedStages.has(e.stage)).length,
+    activeCoFounders: db.companySettings.executives.filter((e) => e.isActive !== false).length,
+    activeUserAccounts: adminUsers.filter((u) => u.status === "ACTIVE").length,
     unreadMessages,
     pendingQuotations: db.quotations.filter(
       (q) => q.approvalStatus === "Draft" || q.approvalStatus === "Pending Approval" || q.approvalStatus === "Sent"

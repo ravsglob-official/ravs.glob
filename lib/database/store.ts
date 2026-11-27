@@ -6,6 +6,7 @@ import { DEFAULT_COMPANY_SETTINGS } from "@/config/company";
 import { PUBLIC_PROJECTS } from "@/data/projects";
 import { SOLUTION_CATEGORIES } from "@/data/solutions";
 import type {
+  AdminUserRecord,
   AuditLogRecord,
   ClientRecord,
   CompanySettingsRecord,
@@ -28,6 +29,7 @@ export interface LocalDatabaseState {
   sequenceEnquiry: number;
   sequenceQuotation: number;
   sequenceProject: number;
+  adminUsers: AdminUserRecord[];
   clients: ClientRecord[];
   enquiries: EnquiryRecord[];
   conversations: ConversationRecord[];
@@ -54,6 +56,7 @@ function createInitialState(): LocalDatabaseState {
     sequenceEnquiry: 0,
     sequenceQuotation: 0,
     sequenceProject: 0,
+    adminUsers: [],
     clients: [],
     enquiries: [],
     conversations: [],
@@ -105,6 +108,7 @@ export function readDatabase(): LocalDatabaseState {
       return {
         ...defaults,
         ...parsed,
+        adminUsers: Array.isArray(parsed.adminUsers) ? parsed.adminUsers : [],
         publicProjects: parsed.publicProjects?.length
           ? parsed.publicProjects
           : defaults.publicProjects,

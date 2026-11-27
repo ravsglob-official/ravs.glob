@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest) {
     if (typeof body.secondaryTagline === "string" && body.secondaryTagline.trim()) {
       settings.secondaryTagline = body.secondaryTagline.trim();
     }
-    if (Array.isArray(body.executives) && body.executives.length === 5) {
+    if (Array.isArray(body.executives) && body.executives.length >= 1) {
       settings.executives = body.executives;
     }
     settings.updatedAt = new Date().toISOString();
