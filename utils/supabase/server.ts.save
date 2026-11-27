@@ -1,4 +1,4 @@
-importsetAll: SetAllCookies = (cookiesToSet) =>  { createServerClient } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { SetAllCookies } from "@supabase/ssr";
 
@@ -17,9 +17,7 @@ export async function createClient() {
       getAll() {
         return cookieStore.getAll();
       },
-      setAll: SetAllCookies = (cookiesToSet) => {setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) => {
+        setAll(cookiesToSet: Parameters<SetAllCookies>[0]) {          cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);
           });
         } catch {

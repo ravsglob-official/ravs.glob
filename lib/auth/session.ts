@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import type { AuthenticatedExecutive } from "@/types";
+import { getSupabaseAdminClient } from "@/lib/database/store";
 import { getOperationalMode, safeEqual } from "@/lib/security";
 
 export const SESSION_COOKIE_NAME = "ravs_command_session";
@@ -128,6 +129,7 @@ export function verifySessionToken(token: string | undefined): AuthenticatedExec
 }
 
 function getSupabaseAuthConfig(): { url: string; key: string } | null {
+  if (process.env.VITEST) return null;
   const url =
     process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const key =
@@ -164,8 +166,26 @@ export async function authenticateExecutive(
       password,
     });
     if (!error && data.user) {
-      const roleMeta = (data.user.app_metadata?.role ||
+      const rawRole = (data.user.app_metadata?.role ||
         data.user.user_metadata?.role) as string | undefined;
+      let roleMeta = rawRole?.trim().toUpperCase();
+
+      if (roleMeta !== "CEO" && roleMeta !== "CTO") {
+        const adminSb = getSupabaseAdminClient();
+        if (adminSb) {
+          const { data: roleRow } = await adminSb
+            .from("user_roles")
+            .select("role, is_active")
+            .eq("user_id", data.user.id)
+            .eq("is_active", true)
+            .limit(1);
+          const dbRole = roleRow?.[0]?.role?.trim().toUpperCase();
+          if (dbRole === "CEO" || dbRole === "CTO") {
+            roleMeta = dbRole;
+          }
+        }
+      }
+
       if (roleMeta === "CEO" || roleMeta === "CTO") {
         return {
           id: data.user.id,
