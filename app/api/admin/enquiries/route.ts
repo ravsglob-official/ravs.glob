@@ -36,7 +36,9 @@ export async function GET(request: NextRequest) {
       unreadCount: conversation
         ? executive.role === "CEO"
           ? conversation.unreadByCeo
-          : conversation.unreadByCto
+          : executive.role === "CTO"
+            ? conversation.unreadByCto
+            : conversation.unreadByCeo + conversation.unreadByCto
         : 0,
       notificationSummary: {
         total: jobs.length,

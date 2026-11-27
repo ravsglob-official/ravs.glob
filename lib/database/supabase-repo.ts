@@ -1255,16 +1255,22 @@ async function findEnquiryRow(sb: SupabaseClient, idOrRef: string) {
 
 export async function getAdminEnquiryDetailInSupabase(
   idOrRef: string,
-  viewerRole: "CEO" | "CTO"
+  viewerRole: "CEO" | "CTO" | "ADMIN"
 ) {
   const sb = requireClient();
   const enqRow = await findEnquiryRow(sb, idOrRef);
   if (!enqRow) return null;
 
-  const unreadColumn = viewerRole === "CEO" ? "unread_by_ceo" : "unread_by_cto";
+  const unreadUpdate =
+    viewerRole === "ADMIN"
+      ? { unread_by_ceo: 0, unread_by_cto: 0 }
+      : viewerRole === "CEO"
+        ? { unread_by_ceo: 0 }
+        : { unread_by_cto: 0 };
+
   await sb
     .from("conversations")
-    .update({ [unreadColumn]: 0 })
+    .update(unreadUpdate)
     .eq("enquiry_id", enqRow.id);
 
   const [

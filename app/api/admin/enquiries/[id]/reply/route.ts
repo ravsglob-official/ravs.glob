@@ -68,9 +68,12 @@ export async function POST(
     if (executive.role === "CEO") {
       conversation.unreadByCeo = 0;
       conversation.unreadByCto += 1;
-    } else {
+    } else if (executive.role === "CTO") {
       conversation.unreadByCto = 0;
       conversation.unreadByCeo += 1;
+    } else {
+      conversation.unreadByCeo += 1;
+      conversation.unreadByCto += 1;
     }
 
     if (enquiry.stage === "New" || enquiry.stage === "Reviewed") {

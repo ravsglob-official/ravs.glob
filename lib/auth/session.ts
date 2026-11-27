@@ -76,9 +76,9 @@ interface SessionPayload {
   sub: string;
   email: string;
   name: string;
-  role: "CEO" | "CTO";
+  role: "CEO" | "CTO" | "ADMIN";
   designation: string;
-  authProvider: "supabase" | "local_session";
+  authProvider: "supabase" | "local_session" | "env_admin";
   mfaEnabled: boolean;
   exp: number;
 }
@@ -113,7 +113,17 @@ export function verifySessionToken(token: string | undefined): AuthenticatedExec
       Buffer.from(encoded, "base64url").toString("utf8")
     ) as SessionPayload;
     if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    if (parsed.role !== "CEO" && parsed.role !== "CTO") return null;
+    if (
+      parsed.role !== "CEO" &&
+      parsed.role !== "CTO" &&
+      parsed.role !== "ADMIN"
+    ) return null;
+
+    if (
+      parsed.authProvider !== "supabase" &&
+      parsed.authProvider !== "local_session" &&
+      parsed.authProvider !== "env_admin"
+    ) return null;
     return {
       id: parsed.sub,
       email: parsed.email,
@@ -157,7 +167,27 @@ export async function authenticateExecutive(
   const email = emailInput.trim().toLowerCase();
   if (!email || !password) return null;
 
-  // 1. Try Supabase Auth when configured
+  // 1. Independent ADMIN account configured only through private environment variables.
+  const adminEmail = process.env.DEFAULT_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.DEFAULT_ADMIN_PASSWORD;
+
+  if (adminEmail && adminPassword && email === adminEmail) {
+    if (adminPassword.length < 16 || !safeEqual(password, adminPassword)) {
+      return null;
+    }
+
+    return {
+      id: "env-admin",
+      email: adminEmail,
+      name: "RAVS ADMIN",
+      role: "ADMIN",
+      designation: "System Administrator — ADMIN",
+      authProvider: "env_admin",
+      mfaEnabled: false,
+    };
+  }
+
+  // 2. Try Supabase Auth for CEO and CTO when configured
   const supabaseConfig = getSupabaseAuthConfig();
   if (supabaseConfig) {
     const supabase = createClient(supabaseConfig.url, supabaseConfig.key);
@@ -209,7 +239,7 @@ export async function authenticateExecutive(
     }
   }
 
-  // 2. Local development executive accounts (two individual accounts: CEO & CTO)
+  // 3. Local development executive accounts (two individual accounts: CEO & CTO)
   const localAccounts = getLocalExecutiveAccounts();
   const match = localAccounts.find((acc) => acc.email === email);
   if (!match) return null;

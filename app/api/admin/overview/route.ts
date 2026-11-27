@@ -9,10 +9,14 @@ export async function GET() {
   if (errorResponse) return errorResponse;
 
   const db = await getDatabase();
-  const isCeo = executive.role === "CEO";
-
   const unreadMessages = db.conversations.reduce(
-    (sum, c) => sum + (isCeo ? c.unreadByCeo : c.unreadByCto),
+    (sum, c) =>
+      sum +
+      (executive.role === "CEO"
+        ? c.unreadByCeo
+        : executive.role === "CTO"
+          ? c.unreadByCto
+          : c.unreadByCeo + c.unreadByCto),
     0
   );
 

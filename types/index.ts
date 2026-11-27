@@ -399,8 +399,8 @@ export interface AuthenticatedExecutive {
   id: string;
   email: string;
   name: string;
-  role: "CEO" | "CTO";
+  role: "CEO" | "CTO" | "ADMIN";
   designation: string;
-  authProvider: "supabase" | "local_session";
+  authProvider: "supabase" | "local_session" | "env_admin";
   mfaEnabled: boolean;
 }

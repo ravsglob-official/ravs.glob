@@ -41,7 +41,11 @@ export async function GET(
     const conv = state.conversations.find((c) => c.enquiryId === enquiry.id);
     if (conv) {
       if (executive.role === "CEO") conv.unreadByCeo = 0;
-      else conv.unreadByCto = 0;
+      else if (executive.role === "CTO") conv.unreadByCto = 0;
+      else {
+        conv.unreadByCeo = 0;
+        conv.unreadByCto = 0;
+      }
     }
   });
 
