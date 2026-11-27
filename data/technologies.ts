@@ -1,0 +1,256 @@
+import type { TechnologyNode } from "@/types";
+
+export const TECHNOLOGY_NODES: TechnologyNode[] = [
+  {
+    slug: "artificial-intelligence",
+    name: "Artificial Intelligence",
+    shortLabel: "AI Systems",
+    tagline: "Multi-agent reasoning, retrieval pipelines and decision support.",
+    description:
+      "We architect practical artificial intelligence systems combining structured retrieval, tool orchestration, human-in-the-loop verification and domain-constrained reasoning.",
+    applications: [
+      "Autonomous multi-agent research workflows",
+      "Enterprise knowledge retrieval and synthesis",
+      "Human-approved decision support pipelines",
+      "Voice and document intelligence interfaces",
+    ],
+    capabilities: [
+      "Multi-agent orchestration",
+      "Retrieval-Augmented Generation (RAG)",
+      "Prompt & guardrail engineering",
+      "Evaluation & safety boundaries",
+    ],
+    relatedSolutionSlugs: ["ai-and-machine-learning", "research-and-development"],
+    relatedProjectSlugs: ["aura-dx", "voice-controlled-desktop-assistant"],
+    color: "#00E5FF",
+    position: [3.2, 1.3, 0.8],
+  },
+  {
+    slug: "machine-learning",
+    name: "Machine Learning",
+    shortLabel: "ML Models",
+    tagline: "Predictive modeling, anomaly detection and signal analytics.",
+    description:
+      "Data-driven statistical and machine learning models designed for sensor telemetry analysis, trend inspection, anomaly scoring and decision support.",
+    applications: [
+      "Industrial vibration and thermal anomaly detection",
+      "Time-series trend analysis and indicator modeling",
+      "Document classification and verification scoring",
+      "Predictive maintenance prototyping",
+    ],
+    capabilities: [
+      "Feature engineering & signal processing",
+      "Supervised & unsupervised anomaly detection",
+      "Time-series modeling in Python",
+      "Model validation & drift monitoring",
+    ],
+    relatedSolutionSlugs: ["ai-and-machine-learning", "industrial-technology"],
+    relatedProjectSlugs: ["factory-guardian-ai", "stock-trend-analyzer"],
+    color: "#38BDF8",
+    position: [2.1, 2.3, -1.8],
+  },
+  {
+    slug: "robotics",
+    name: "Robotics",
+    shortLabel: "Robotics",
+    tagline: "Mechatronic prototypes, actuator control and autonomous mobility.",
+    description:
+      "Integrated electro-mechanical platforms uniting sensors, microcontrollers, kinematic assemblies and intelligent control logic for functional engineering prototypes.",
+    applications: [
+      "Sensor-guided mobile robotic prototypes",
+      "Automated inspection and material-handling concepts",
+      "Closed-loop actuator and servo systems",
+      "Educational and research robotics testbeds",
+    ],
+    capabilities: [
+      "Kinematic & mechanical prototyping",
+      "Embedded motor & servo control",
+      "Sensor fusion & obstacle awareness",
+      "Hardware-software control bridges",
+    ],
+    relatedSolutionSlugs: ["robotics-and-automation", "product-design-and-prototyping"],
+    relatedProjectSlugs: ["interactive-smart-city", "factory-guardian-ai"],
+    color: "#2563EB",
+    position: [-0.8, 2.6, -2.3],
+  },
+  {
+    slug: "industrial-automation",
+    name: "Industrial Automation",
+    shortLabel: "Automation",
+    tagline: "Machine telemetry, utilization analytics and safety interlock concepts.",
+    description:
+      "Prototype industrial automation concepts focused on machine condition observability, threshold-based alerts, utilization tracking and operator dashboards.",
+    applications: [
+      "Machine health and current-draw monitoring",
+      "Automated thermal and cooling control loops",
+      "Conceptual safety interlocking prototypes",
+      "Shop-floor utilization visualization",
+    ],
+    capabilities: [
+      "PLC/MCU telemetry acquisition",
+      "Threshold & anomaly alerting",
+      "Real-time operator dashboards",
+      "Simulated stress & failure testing",
+    ],
+    relatedSolutionSlugs: ["industrial-technology", "robotics-and-automation"],
+    relatedProjectSlugs: ["factory-guardian-ai", "digital-twin-systems"],
+    color: "#60A5FA",
+    position: [-3.1, 1.4, -1.1],
+  },
+  {
+    slug: "internet-of-things",
+    name: "Internet of Things",
+    shortLabel: "IoT",
+    tagline: "Connected ESP32 sensor networks and real-time cloud telemetry.",
+    description:
+      "End-to-end connected hardware networks spanning low-power sensor nodes, wireless gateways, MQTT/HTTP ingestion and responsive monitoring interfaces.",
+    applications: [
+      "Smart urban lighting and traffic prototype grids",
+      "Connected industrial sensor nodes",
+      "Automotive thermal monitoring prototypes",
+      "Remote equipment telemetry dashboards",
+    ],
+    capabilities: [
+      "ESP32 & Wi-Fi/BLE firmware engineering",
+      "MQTT / WebSocket / REST telemetry pipelines",
+      "Edge filtering & power management",
+      "Real-time cloud visualization",
+    ],
+    relatedSolutionSlugs: ["internet-of-things", "industrial-technology"],
+    relatedProjectSlugs: [
+      "interactive-smart-city",
+      "iot-brake-monitoring",
+      "factory-guardian-ai",
+    ],
+    color: "#00E5FF",
+    position: [-3.2, -0.9, 1.5],
+  },
+  {
+    slug: "embedded-systems",
+    name: "Embedded Systems",
+    shortLabel: "Embedded",
+    tagline: "Deterministic firmware, thermal sensing and hardware interfacing.",
+    description:
+      "Microcontroller-level engineering for precise sensor acquisition, PWM cooling control, hardware protection logic and reliable device interfaces.",
+    applications: [
+      "Smart thermal management & active fan control",
+      "High-temperature brake disc sensing prototypes",
+      "Custom peripheral integration & PCB bring-up",
+      "Low-latency edge control firmware",
+    ],
+    capabilities: [
+      "C/C++ & MicroPython firmware",
+      "ADC, I2C, SPI, UART & PWM interfacing",
+      "Sensor calibration & signal conditioning",
+      "Thermal and power prototyping",
+    ],
+    relatedSolutionSlugs: ["internet-of-things", "product-design-and-prototyping"],
+    relatedProjectSlugs: ["smart-domestic-projector", "iot-brake-monitoring"],
+    color: "#22D3EE",
+    position: [-1.4, -2.5, 2.1],
+  },
+  {
+    slug: "software-engineering",
+    name: "Software Engineering",
+    shortLabel: "Software",
+    tagline: "Full-stack web platforms, APIs, desktop tools and executive dashboards.",
+    description:
+      "Production-grade TypeScript, Next.js, Python and PostgreSQL applications engineered with security, clean architecture and long-term maintainability.",
+    applications: [
+      "Corporate technology platforms & web applications",
+      "Client communication portals & executive dashboards",
+      "Document verification & workflow automation tools",
+      "Cross-platform desktop automation software",
+    ],
+    capabilities: [
+      "Next.js, React & TypeScript full-stack architecture",
+      "PostgreSQL & Row-Level Security schema design",
+      "REST APIs, webhooks & durable queues",
+      "Automated testing & observability",
+    ],
+    relatedSolutionSlugs: ["software-engineering", "ai-and-machine-learning"],
+    relatedProjectSlugs: [
+      "smart-document-verification",
+      "voice-controlled-desktop-assistant",
+      "aura-dx",
+    ],
+    color: "#2563EB",
+    position: [1.5, -2.4, 2.0],
+  },
+  {
+    slug: "digital-twins",
+    name: "Digital Twins",
+    shortLabel: "Digital Twins",
+    tagline: "Interactive 3D virtual models synchronized with operational logic.",
+    description:
+      "Real-time WebGL and Three.js spatial environments that mirror physical equipment, urban zones and thermal assemblies for interactive analysis.",
+    applications: [
+      "Industrial equipment state & sensor visualization",
+      "Smart city infrastructure simulation",
+      "Thermal airflow and brake heat modeling",
+      "Interactive engineering demonstrations",
+    ],
+    capabilities: [
+      "Three.js & React Three Fiber 3D modeling",
+      "Real-time telemetry binding & state replay",
+      "Interactive camera & component inspection",
+      "Scenario simulation controls",
+    ],
+    relatedSolutionSlugs: ["industrial-technology", "research-and-development"],
+    relatedProjectSlugs: ["digital-twin-systems", "interactive-smart-city"],
+    color: "#38BDF8",
+    position: [3.1, -1.2, -1.3],
+  },
+  {
+    slug: "computer-vision",
+    name: "Computer Vision",
+    shortLabel: "Vision",
+    tagline: "Optical inspection, OCR pipelines and visual verification.",
+    description:
+      "Visual processing pipelines for optical character recognition, document authenticity checks, object detection and camera-assisted robotics.",
+    applications: [
+      "Automated OCR & structured field extraction",
+      "Document tamper and layout consistency checks",
+      "Visual monitoring in smart urban prototypes",
+      "Camera-guided robotic inspection concepts",
+    ],
+    capabilities: [
+      "OCR & document layout parsing",
+      "Image preprocessing & feature extraction",
+      "Real-time frame inference workflows",
+      "Structured verification pipelines",
+    ],
+    relatedSolutionSlugs: ["ai-and-machine-learning", "software-engineering"],
+    relatedProjectSlugs: ["smart-document-verification", "interactive-smart-city"],
+    color: "#06B6D4",
+    position: [0.2, 1.2, 3.2],
+  },
+  {
+    slug: "research-and-development",
+    name: "Research and Development",
+    shortLabel: "R&D",
+    tagline: "Experimental engineering, proof-of-concept systems and future tech.",
+    description:
+      "Cross-disciplinary exploration turning early hypotheses into testable hardware-software prototypes backed by structured engineering documentation.",
+    applications: [
+      "Multi-agent decision architecture experiments",
+      "Hardware-software co-design proof-of-concepts",
+      "Mobility & thermal safety research prototypes",
+      "Emerging intelligent infrastructure studies",
+    ],
+    capabilities: [
+      "Rapid experimental prototyping",
+      "Technical feasibility validation",
+      "Cross-domain systems engineering",
+      "Structured engineering documentation",
+    ],
+    relatedSolutionSlugs: ["research-and-development", "academic-engineering-solutions"],
+    relatedProjectSlugs: ["aura-dx", "digital-twin-systems", "iot-brake-monitoring"],
+    color: "#818CF8",
+    position: [-0.2, -1.1, -3.2],
+  },
+];
+
+export function getTechnologyBySlug(slug: string): TechnologyNode | undefined {
+  return TECHNOLOGY_NODES.find((t) => t.slug === slug);
+}
