@@ -80,15 +80,20 @@ function LeadershipOrbit({
 
             </mesh>
             <Html
-              distanceFactor={10}
               position={[
-                exec.id === "exec-ceo" ? x - 0.65 : x,
-                0.52,
-                exec.id === "exec-ceo" ? z + 1.0 : z,
+                x,
+                exec.id === "exec-ceo" ? 0.95 : 0.52,
+                z,
               ]}
+              distanceFactor={8}
               center
-              zIndexRange={[1000, 0]}
-              style={{ pointerEvents: "auto" }}
+              occlude={false}
+              transform={false}
+              zIndexRange={[10000, 10000]}
+              style={{
+                pointerEvents: "auto",
+                whiteSpace: "normal",
+              }}
             >
               <button
                 type="button"
@@ -96,11 +101,11 @@ function LeadershipOrbit({
                 onClick={() => onSelect(exec)}
                 title={`${exec.name} — ${exec.roleCode}`}
                 className={`${
-                  exec.id === "exec-ceo" ? "w-[175px]" : "max-w-[125px]"
+                  exec.id === "exec-ceo" ? "w-[190px]" : "max-w-[125px]"
                 } whitespace-normal break-words text-center leading-tight rounded border px-2 py-1 font-mono text-[9px] font-semibold tracking-wide transition ${
                   isSelected
                     ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF]"
-                    : "border-[#BFC9D9]/30 bg-[#05070D]/85 text-white hover:border-[#00E5FF]"
+                    : "border-[#BFC9D9]/30 bg-[#05070D]/95 text-white hover:border-[#00E5FF]"
                 }`}
               >
                 {exec.name} · {exec.roleCode}
