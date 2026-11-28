@@ -77,30 +77,35 @@ function LeadershipOrbit({
                 emissive={exec.accentColor}
                 emissiveIntensity={isSelected ? 1.0 : 0.4}
               />
-              <Html
-                distanceFactor={10}
-                position={exec.id === "exec-ceo" ? [-1.35, 0.65, 0] : [0, 0.52, 0]}
-                center
-                zIndexRange={[1000, 0]}
-                style={{ pointerEvents: "auto" }}
-              >
-                <button
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => onSelect(exec)}
-                  title={`${exec.name} — ${exec.roleCode}`}
-                  className={`${
-                    exec.id === "exec-ceo" ? "w-[175px]" : "max-w-[125px]"
-                  } whitespace-normal break-words text-center leading-tight rounded border px-2 py-1 font-mono text-[9px] font-semibold tracking-wide transition ${
-                    isSelected
-                      ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF]"
-                      : "border-[#BFC9D9]/30 bg-[#05070D]/85 text-white hover:border-[#00E5FF]"
-                  }`}
-                >
-                  {exec.name} · {exec.roleCode}
-                </button>
-              </Html>
+
             </mesh>
+            <Html
+              distanceFactor={10}
+              position={[
+                exec.id === "exec-ceo" ? x - 0.85 : x,
+                0.52,
+                z,
+              ]}
+              center
+              zIndexRange={[1000, 0]}
+              style={{ pointerEvents: "auto" }}
+            >
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => onSelect(exec)}
+                title={`${exec.name} — ${exec.roleCode}`}
+                className={`${
+                  exec.id === "exec-ceo" ? "w-[175px]" : "max-w-[125px]"
+                } whitespace-normal break-words text-center leading-tight rounded border px-2 py-1 font-mono text-[9px] font-semibold tracking-wide transition ${
+                  isSelected
+                    ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF]"
+                    : "border-[#BFC9D9]/30 bg-[#05070D]/85 text-white hover:border-[#00E5FF]"
+                }`}
+              >
+                {exec.name} · {exec.roleCode}
+              </button>
+            </Html>
           </group>
         );
       })}
