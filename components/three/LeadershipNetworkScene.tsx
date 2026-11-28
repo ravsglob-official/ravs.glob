@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { OFFICIAL_EXECUTIVES } from "@/config/company";
@@ -12,34 +12,111 @@ import {
 } from "@/hooks/useEnvironment";
 import type { ExecutiveProfile } from "@/types";
 
+const CANONICAL_DESIGNATIONS: Record<string, string> = {
+  CEO: "Co-Founder & Chief Executive Officer (CEO)",
+  CTO: "Co-Founder & Chief Technology Officer (CTO)",
+  CSMO: "Co-Founder & Chief Strategy & Markets Officer (CSMO)",
+  CEMO: "Co-Founder & Chief Engineering & Mobility Officer (CEMO)",
+  CFOO: "Co-Founder & Chief Finance & Operations Officer (CFOO)",
+};
+
+function getDisplayDesignation(exec: ExecutiveProfile): string {
+  const code = String(exec.roleCode).toUpperCase();
+  return CANONICAL_DESIGNATIONS[code] || exec.designation;
+}
+
+/**
+ * Guarantees all five official co-founders (including RAMKRISHNAMOORTHY KR — CEO)
+ * are positioned at exact 72-degree (2π / 5) angular intervals around the central core.
+ */
 function ensureSolarExecutives(input?: ExecutiveProfile[]): ExecutiveProfile[] {
-  const base = input && input.length > 0 ? input : OFFICIAL_EXECUTIVES;
-  const visible = base.filter(
-    (e) => e.isActive !== false && e.showInSolarSystem !== false
-  );
-  const list = visible.length > 0 ? visible : OFFICIAL_EXECUTIVES;
+  const source = input && input.length > 0 ? input : OFFICIAL_EXECUTIVES;
+  const byRole = new Map<string, ExecutiveProfile>();
 
-  // Guarantee RAMKRISHNAMOORTHY KR (CEO) is present unless explicitly hidden by admin
-  const explicitlyHiddenCeo = base.some(
-    (e) =>
-      (e.slug === "ramkrishnamoorthy-kr" || e.roleCode === "CEO") &&
-      (e.showInSolarSystem === false || e.isActive === false)
-  );
-  const hasCeo = list.some(
-    (e) =>
-      e.slug === "ramkrishnamoorthy-kr" ||
-      e.roleCode === "CEO" ||
-      e.name.toUpperCase().includes("RAMKRISHNAMOORTHY")
-  );
-  const ceoDefault = OFFICIAL_EXECUTIVES.find((e) => e.roleCode === "CEO");
-  const finalList =
-    !hasCeo && !explicitlyHiddenCeo && ceoDefault ? [ceoDefault, ...list] : list;
+  for (const exec of source) {
+    if (exec.isActive !== false && exec.showInSolarSystem !== false) {
+      byRole.set(String(exec.roleCode).toUpperCase(), exec);
+    }
+  }
 
-  // Dynamically space orbital angles evenly so adding/removing nodes never breaks the layout
-  return finalList.map((exec, idx, arr) => ({
+  // Ensure all five founding executives are present in canonical order
+  const ordered: ExecutiveProfile[] = OFFICIAL_EXECUTIVES.map((official) => {
+    const match = byRole.get(String(official.roleCode).toUpperCase());
+    return match ? { ...official, ...match } : official;
+  });
+
+  // Exact 72-degree (2π / 5) spacing starting from front-right for balanced framing
+  const step = (Math.PI * 2) / ordered.length;
+  return ordered.map((exec, idx) => ({
     ...exec,
-    orbitAngle: ((Math.PI * 2) / Math.max(arr.length, 1)) * idx,
+    orbitAngle: idx * step,
   }));
+}
+
+function CentralInnovationCore({ active }: { active: boolean }) {
+  const coreMeshRef = useRef<THREE.Mesh>(null);
+  const innerRingRef = useRef<THREE.Mesh>(null);
+
+  useFrame((_, delta) => {
+    if (!active) return;
+    if (coreMeshRef.current) {
+      coreMeshRef.current.rotation.y += delta * 0.25;
+      coreMeshRef.current.rotation.x += delta * 0.08;
+    }
+    if (innerRingRef.current) {
+      innerRingRef.current.rotation.z -= delta * 0.18;
+    }
+  });
+
+  return (
+    <group position={[0, 0, 0]}>
+      {/* Rotating wireframe sphere */}
+      <mesh ref={coreMeshRef}>
+        <icosahedronGeometry args={[0.92, 1]} />
+        <meshStandardMaterial
+          color="#0B1220"
+          emissive="#00E5FF"
+          emissiveIntensity={0.6}
+          transparent
+          opacity={0.72}
+          wireframe
+        />
+      </mesh>
+
+      {/* Subtle inner halo ring */}
+      <mesh ref={innerRingRef} rotation={[Math.PI / 2.4, 0, 0]}>
+        <torusGeometry args={[1.18, 0.012, 16, 80]} />
+        <meshBasicMaterial color="#00E5FF" transparent opacity={0.35} />
+      </mesh>
+
+      {/* Stationary, front-facing RAVS TECH wordmark at the exact centre of the sphere */}
+      <Html
+        position={[0, 0, 0]}
+        center
+        occlude={false}
+        zIndexRange={[50, 45]}
+        style={{ pointerEvents: "none" }}
+      >
+        <div
+          className="flex items-center justify-center rounded-full px-3.5 py-1.5 select-none"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(5, 7, 13, 0.94) 52%, rgba(5, 7, 13, 0.55) 82%, transparent 100%)",
+          }}
+        >
+          <span
+            className="whitespace-nowrap font-display text-sm font-extrabold tracking-[0.26em] text-[#E6FDFF] sm:text-base"
+            style={{
+              textShadow:
+                "0 0 8px rgba(0, 229, 255, 0.95), 0 0 20px rgba(0, 229, 255, 0.75), 0 0 36px rgba(37, 99, 235, 0.55)",
+            }}
+          >
+            RAVS TECH
+          </span>
+        </div>
+      </Html>
+    </group>
+  );
 }
 
 function LeadershipOrbit({
@@ -53,89 +130,112 @@ function LeadershipOrbit({
   onSelect: (exec: ExecutiveProfile) => void;
   active: boolean;
 }) {
-  const groupRef = useRef<THREE.Group>(null);
+  const orbitGroupRef = useRef<THREE.Group>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const { size } = useThree();
 
   useFrame((_, delta) => {
     if (!active) return;
-    if (groupRef.current) {
-      groupRef.current.rotation.y += delta * 0.14;
+    if (orbitGroupRef.current) {
+      orbitGroupRef.current.rotation.y += delta * 0.2;
     }
   });
 
-  const radius = executives.length > 6 ? 3.5 : 3.1;
+  // Responsive orbit radius so full-name labels stay unclipped on mobile, tablet & desktop
+  const radius = size.width < 480 ? 2.1 : size.width < 640 ? 2.45 : 2.85;
 
   return (
-    <group ref={groupRef}>
-      {/* Central RAVS Intelligence Core */}
-      <mesh>
-        <icosahedronGeometry args={[0.85, 1]} />
-        <meshStandardMaterial
-          color="#0B1220"
-          emissive="#00E5FF"
-          emissiveIntensity={0.6}
-          wireframe
-        />
-      </mesh>
+    <group>
+      {/* Stationary central brand core with rotating wireframe */}
+      <CentralInnovationCore active={active} />
+
+      {/* Orbital track ring */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[radius, 0.014, 16, 100]} />
-        <meshBasicMaterial color="#2563EB" transparent opacity={0.45} />
+        <torusGeometry args={[radius, 0.015, 16, 120]} />
+        <meshBasicMaterial color="#2563EB" transparent opacity={0.5} />
       </mesh>
 
-      {/* Dynamic Co-Founder Orbital Nodes (including RAMKRISHNAMOORTHY KR — CEO) */}
-      {executives.map((exec) => {
-        const x = Math.cos(exec.orbitAngle) * radius;
-        const z = Math.sin(exec.orbitAngle) * radius;
-        const pos: [number, number, number] = [x, 0, z];
-        const isSelected = selectedId === exec.id;
-        const isHovered = hoveredId === exec.id;
+      {/* Revolving Five-Planet Leadership Orbit (72° angular spacing) */}
+      <group ref={orbitGroupRef}>
+        {executives.map((exec) => {
+          const x = Math.cos(exec.orbitAngle) * radius;
+          const z = Math.sin(exec.orbitAngle) * radius;
+          const pos: [number, number, number] = [x, 0, z];
+          const isSelected = selectedId === exec.id;
+          const isHovered = hoveredId === exec.id;
+          const fullDesignation = getDisplayDesignation(exec);
 
-        return (
-          <group key={exec.id}>
-            <Line
-              points={[[0, 0, 0], pos]}
-              color={isSelected || isHovered ? "#00E5FF" : "#2563EB"}
-              transparent
-              opacity={isSelected ? 0.9 : isHovered ? 0.65 : 0.35}
-            />
-            <mesh
-              position={pos}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHoveredId(exec.id);
-              }}
-              onPointerOut={() => setHoveredId(null)}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(exec);
-              }}
-            >
-              <sphereGeometry
-                args={[isSelected ? 0.36 : isHovered ? 0.31 : 0.27, 20, 20]}
+          return (
+            <group key={exec.id}>
+              {/* Radial energy connector */}
+              <Line
+                points={[[0, 0, 0], pos]}
+                color={isSelected || isHovered ? "#00E5FF" : "#2563EB"}
+                transparent
+                opacity={isSelected ? 0.9 : isHovered ? 0.7 : 0.35}
               />
-              <meshStandardMaterial
-                color={exec.accentColor}
-                emissive={exec.accentColor}
-                emissiveIntensity={isSelected ? 1.0 : isHovered ? 0.75 : 0.4}
-              />
-              <Html distanceFactor={10} position={[0, 0.56, 0]} center>
-                <button
-                  type="button"
-                  onClick={() => onSelect(exec)}
-                  title={`${exec.name} — ${exec.designation}`}
-                  className={`whitespace-nowrap rounded border px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider transition ${
-                    isSelected
-                      ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF] shadow-md shadow-[#00E5FF]/25"
-                      : "border-[#BFC9D9]/30 bg-[#05070D]/85 text-white hover:border-[#00E5FF]"
-                  }`}
+
+              {/* Co-Founder Planet Node */}
+              <group position={pos}>
+                <mesh
+                  onPointerOver={(e) => {
+                    e.stopPropagation();
+                    setHoveredId(exec.id);
+                    document.body.style.cursor = "pointer";
+                  }}
+                  onPointerOut={() => {
+                    setHoveredId(null);
+                    document.body.style.cursor = "auto";
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelect(exec);
+                  }}
                 >
-                  {exec.initials} · {exec.roleCode}
-                </button>
-              </Html>
-            </mesh>
-          </group>
-        );
-      })}
+                  <sphereGeometry
+                    args={[isSelected ? 0.34 : isHovered ? 0.3 : 0.26, 24, 24]}
+                  />
+                  <meshStandardMaterial
+                    color={exec.accentColor}
+                    emissive={exec.accentColor}
+                    emissiveIntensity={isSelected ? 1.05 : isHovered ? 0.75 : 0.45}
+                  />
+                </mesh>
+
+                {/* Non-clipping, full name & designation planet label */}
+                <Html
+                  position={[0, 0.52, 0]}
+                  center
+                  occlude={false}
+                  zIndexRange={[40, 20]}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelect(exec)}
+                    aria-label={`Select ${exec.name}, ${fullDesignation}`}
+                    className={`group flex w-[136px] flex-col items-center rounded-lg border px-2 py-1 text-center backdrop-blur-md transition sm:w-[162px] sm:px-2.5 sm:py-1.5 ${
+                      isSelected
+                        ? "border-[#00E5FF] bg-[#05070D]/95 shadow-[0_0_16px_rgba(0,229,255,0.35)]"
+                        : "border-[#BFC9D9]/30 bg-[#05070D]/88 hover:border-[#00E5FF]/80"
+                    }`}
+                  >
+                    <span
+                      className={`block w-full font-display text-[9.5px] font-bold leading-tight tracking-wide sm:text-[10.5px] ${
+                        isSelected ? "text-[#00E5FF]" : "text-white"
+                      }`}
+                    >
+                      {exec.name}
+                    </span>
+                    <span className="mt-0.5 block w-full font-mono text-[8px] leading-snug text-[#BFC9D9] sm:text-[8.5px]">
+                      {fullDesignation}
+                    </span>
+                  </button>
+                </Html>
+              </group>
+            </group>
+          );
+        })}
+      </group>
     </group>
   );
 }
@@ -214,9 +314,9 @@ export default function LeadershipNetworkScene({
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <div className="lg:col-span-7">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#00E5FF]">
-            {solarExecutives.length} Co-Founders · Orbital Leadership Network
+            Five Minds · RAVS TECH Orbital Leadership Network
           </span>
           <div className="flex gap-2">
             <button
@@ -246,18 +346,27 @@ export default function LeadershipNetworkScene({
         </div>
 
         {use3D ? (
-          <div className="h-[400px] w-full overflow-hidden rounded-xl border border-[#BFC9D9]/15 bg-[#05070D]">
-            <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3.2, 6.6], fov: 45 }}>
-              <ambientLight intensity={0.55} />
-              <pointLight position={[5, 6, 5]} intensity={1.7} color="#00E5FF" />
-              <pointLight position={[-5, -4, -5]} intensity={1.2} color="#2563EB" />
+          <div className="relative h-[440px] w-full overflow-hidden rounded-xl border border-[#BFC9D9]/15 bg-[#05070D] sm:h-[500px]">
+            <Canvas
+              dpr={[1, 1.5]}
+              camera={{ position: [0, 5.2, 9.8], fov: 42 }}
+            >
+              <ambientLight intensity={0.6} />
+              <pointLight position={[6, 7, 6]} intensity={1.8} color="#00E5FF" />
+              <pointLight position={[-6, -4, -6]} intensity={1.3} color="#2563EB" />
               <LeadershipOrbit
                 executives={solarExecutives}
                 selectedId={selected.id}
                 onSelect={onSelect}
                 active={pageVisible}
               />
-              <OrbitControls enablePan={false} minDistance={4.2} maxDistance={10} />
+              <OrbitControls
+                enablePan={false}
+                minDistance={7.2}
+                maxDistance={13.5}
+                minPolarAngle={Math.PI / 6}
+                maxPolarAngle={Math.PI / 2.25}
+              />
             </Canvas>
           </div>
         ) : (
@@ -281,7 +390,7 @@ export default function LeadershipNetworkScene({
                     {exec.name}
                   </div>
                   <div className="font-mono text-[11px] text-[#BFC9D9]">
-                    {exec.roleCode} · {exec.department}
+                    {getDisplayDesignation(exec)}
                   </div>
                 </div>
               </button>
@@ -289,7 +398,7 @@ export default function LeadershipNetworkScene({
           </div>
         )}
 
-        {/* Quick Executive Node Selector Strip (guarantees instant 1-click access to all nodes including CEO) */}
+        {/* Quick Executive Node Selector Strip */}
         <div className="mt-3 flex flex-wrap gap-2">
           {solarExecutives.map((exec) => (
             <button
@@ -320,7 +429,9 @@ export default function LeadershipNetworkScene({
             <h3 className="font-display text-xl font-semibold text-white">
               {selected.name}
             </h3>
-            <p className="text-xs text-[#BFC9D9]">{selected.designation}</p>
+            <p className="text-xs text-[#BFC9D9]">
+              {getDisplayDesignation(selected)}
+            </p>
           </div>
         </div>
 
