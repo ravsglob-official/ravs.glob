@@ -40,7 +40,7 @@ export const OFFICIAL_EXECUTIVES: ExecutiveProfile[] = [
   {
     id: "exec-ceo",
     slug: "ramkrishnamoorthy-kr",
-    name: "RAMKRISHNAMOORTHY KR",
+    name: "RAMKRISHNAMOORTHY",
     initials: "RK",
     roleCode: "CEO",
     designation: "Co-Founder & Chief Executive Officer — CEO",
@@ -65,7 +65,7 @@ export const OFFICIAL_EXECUTIVES: ExecutiveProfile[] = [
   {
     id: "exec-cto",
     slug: "sarvesh-r",
-    name: "SARVESH R",
+    name: "SARVESH R.",
     initials: "SR",
     roleCode: "CTO",
     designation: "Co-Founder & Chief Technology Officer — CTO",
@@ -90,7 +90,7 @@ export const OFFICIAL_EXECUTIVES: ExecutiveProfile[] = [
   {
     id: "exec-csmo",
     slug: "rithik-ar",
-    name: "RITHIK AR",
+    name: "RITHIK A R",
     initials: "RA",
     roleCode: "CSMO",
     designation: "Co-Founder & Chief Strategy & Markets Officer — CSMO",

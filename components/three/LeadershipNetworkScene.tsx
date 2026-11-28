@@ -66,7 +66,7 @@ function LeadershipOrbit({
             />
             <mesh
               position={pos}
-              onClick={(e) => {
+              onPointerDown={(e) => {
                 e.stopPropagation();
                 onSelect(exec);
               }}
@@ -80,14 +80,16 @@ function LeadershipOrbit({
               <Html distanceFactor={10} position={[0, 0.52, 0]} center>
                 <button
                   type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => onSelect(exec)}
-                  className={`whitespace-nowrap rounded border px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider transition ${
+                  title={`${exec.name} — ${exec.roleCode}`}
+                  className={`max-w-[125px] whitespace-normal break-words text-center leading-tight rounded border px-2 py-1 font-mono text-[9px] font-semibold tracking-wide transition ${
                     isSelected
                       ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF]"
                       : "border-[#BFC9D9]/30 bg-[#05070D]/85 text-white hover:border-[#00E5FF]"
                   }`}
                 >
-                  {exec.initials} · {exec.roleCode}
+                  {exec.name} · {exec.roleCode}
                 </button>
               </Html>
             </mesh>
