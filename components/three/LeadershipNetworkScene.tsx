@@ -77,7 +77,13 @@ function LeadershipOrbit({
                 emissive={exec.accentColor}
                 emissiveIntensity={isSelected ? 1.0 : 0.4}
               />
-              <Html distanceFactor={10} position={[0, 0.52, 0]} center>
+              <Html
+                distanceFactor={10}
+                position={exec.id === "exec-ceo" ? [-0.65, 0.65, 0] : [0, 0.52, 0]}
+                center
+                zIndexRange={[1000, 0]}
+                style={{ pointerEvents: "auto" }}
+              >
                 <button
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
