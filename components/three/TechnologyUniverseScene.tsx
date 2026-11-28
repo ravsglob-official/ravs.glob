@@ -22,7 +22,7 @@ function CameraRig({
   zoomOffset: number;
 }) {
   const { camera } = useThree();
-  const targetVec = useRef(new THREE.Vector3(0, 0.8, 8.6));
+  const targetVec = useRef(new THREE.Vector3(0, 0.9, 12.5));
 
   useFrame(() => {
     if (selected) {
@@ -35,7 +35,7 @@ function CameraRig({
         z + dir.z * dist * 0.55 + 2.2
       );
     } else {
-      targetVec.current.set(0, 0.9, Math.max(5.2, 8.8 + zoomOffset));
+      targetVec.current.set(0, 0.9, Math.max(7, 12.5 + zoomOffset));
     }
     camera.position.lerp(targetVec.current, 0.06);
   });
@@ -119,11 +119,10 @@ function UniverseNetwork({
                 <button
                   type="button"
                   onClick={() => onSelect(node)}
-                  className={`whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] tracking-wider transition ${
-                    isSelected
-                      ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF]"
-                      : "border-[#BFC9D9]/25 bg-[#05070D]/80 text-white hover:border-[#00E5FF]/60"
-                  }`}
+                  className={`whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] tracking-wider transition ${isSelected
+                    ? "border-[#00E5FF] bg-[#05070D]/95 text-[#00E5FF]"
+                    : "border-[#BFC9D9]/25 bg-[#05070D]/80 text-white hover:border-[#00E5FF]/60"
+                    }`}
                 >
                   {node.shortLabel}
                 </button>
@@ -139,6 +138,12 @@ function UniverseNetwork({
 export default function TechnologyUniverseScene() {
   const [selected, setSelected] = useState<TechnologyNode>(TECHNOLOGY_NODES[0]);
   const [zoomOffset, setZoomOffset] = useState(0);
+  const [focusSelected, setFocusSelected] = useState(false);
+
+  const handleSelect = (node: TechnologyNode) => {
+    setSelected(node);
+    setFocusSelected(true);
+  };
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const webglSupported = useWebGLSupport();
   const reducedMotion = useReducedMotion();
@@ -160,22 +165,20 @@ export default function TechnologyUniverseScene() {
               type="button"
               onClick={() => setViewMode("3d")}
               disabled={!webglSupported || reducedMotion}
-              className={`rounded border px-2.5 py-1 font-mono text-[11px] transition ${
-                use3D
-                  ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
-                  : "border-[#BFC9D9]/20 text-[#BFC9D9] hover:text-white disabled:opacity-40"
-              }`}
+              className={`rounded border px-2.5 py-1 font-mono text-[11px] transition ${use3D
+                ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
+                : "border-[#BFC9D9]/20 text-[#BFC9D9] hover:text-white disabled:opacity-40"
+                }`}
             >
               3D Universe
             </button>
             <button
               type="button"
               onClick={() => setViewMode("2d")}
-              className={`rounded border px-2.5 py-1 font-mono text-[11px] transition ${
-                !use3D
-                  ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
-                  : "border-[#BFC9D9]/20 text-[#BFC9D9] hover:text-white"
-              }`}
+              className={`rounded border px-2.5 py-1 font-mono text-[11px] transition ${!use3D
+                ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
+                : "border-[#BFC9D9]/20 text-[#BFC9D9] hover:text-white"
+                }`}
             >
               2D Accessible Directory
             </button>
@@ -184,14 +187,17 @@ export default function TechnologyUniverseScene() {
 
         {use3D ? (
           <div className="relative h-[460px] w-full overflow-hidden rounded-xl border border-[#BFC9D9]/15 bg-[#05070D]">
-            <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.9, 8.8], fov: 46 }}>
+            <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.9, 12.5], fov: 50 }}>
               <ambientLight intensity={0.5} />
               <pointLight position={[8, 6, 8]} intensity={1.6} color="#00E5FF" />
               <pointLight position={[-8, -6, -4]} intensity={1.1} color="#2563EB" />
-              <CameraRig selected={selected} zoomOffset={zoomOffset} />
+              <CameraRig
+                selected={focusSelected ? selected : null}
+                zoomOffset={zoomOffset}
+              />
               <UniverseNetwork
                 selectedSlug={selected.slug}
-                onSelect={(node) => setSelected(node)}
+                onSelect={handleSelect}
                 active={pageVisible}
               />
               <OrbitControls enablePan={false} minDistance={4} maxDistance={14} />
@@ -220,6 +226,7 @@ export default function TechnologyUniverseScene() {
                   onClick={() => {
                     setZoomOffset(0);
                     setSelected(TECHNOLOGY_NODES[0]);
+                    setFocusSelected(false);
                   }}
                   className="inline-flex items-center gap-1 rounded border border-[#BFC9D9]/20 bg-[#05070D]/85 px-2.5 py-1.5 font-mono text-[11px] text-[#BFC9D9] hover:border-[#00E5FF]/50 hover:text-white"
                 >
@@ -240,12 +247,11 @@ export default function TechnologyUniverseScene() {
                 <button
                   key={node.slug}
                   type="button"
-                  onClick={() => setSelected(node)}
-                  className={`rounded-lg border p-3.5 text-left transition ${
-                    activeNode
-                      ? "border-[#00E5FF] bg-[#00E5FF]/10"
-                      : "border-[#BFC9D9]/15 bg-[#05070D]/70 hover:border-[#00E5FF]/40"
-                  }`}
+                  onClick={() => handleSelect(node)}
+                  className={`rounded-lg border p-3.5 text-left transition ${activeNode
+                    ? "border-[#00E5FF] bg-[#00E5FF]/10"
+                    : "border-[#BFC9D9]/15 bg-[#05070D]/70 hover:border-[#00E5FF]/40"
+                    }`}
                 >
                   <div className="font-mono text-[10px] uppercase tracking-wider text-[#00E5FF]">
                     {node.shortLabel}
@@ -267,11 +273,10 @@ export default function TechnologyUniverseScene() {
               key={node.slug}
               type="button"
               onClick={() => setSelected(node)}
-              className={`rounded border px-2.5 py-1 font-mono text-[11px] transition ${
-                selected.slug === node.slug
-                  ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
-                  : "border-[#BFC9D9]/15 bg-[#0B1220] text-[#BFC9D9] hover:border-[#00E5FF]/40 hover:text-white"
-              }`}
+              className={`rounded border px-2.5 py-1 font-mono text-[11px] transition ${selected.slug === node.slug
+                ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
+                : "border-[#BFC9D9]/15 bg-[#0B1220] text-[#BFC9D9] hover:border-[#00E5FF]/40 hover:text-white"
+                }`}
             >
               {node.shortLabel}
             </button>
