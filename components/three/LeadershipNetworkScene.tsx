@@ -169,6 +169,9 @@ export default function LeadershipNetworkScene({
 
   const selected =
     OFFICIAL_EXECUTIVES.find((e) => e.id === selectedId) || OFFICIAL_EXECUTIVES[0];
+  const ceoExecutive = OFFICIAL_EXECUTIVES.find(
+    (exec) => exec.id === "exec-ceo"
+  );
   const use3D = viewMode === "3d" && webglSupported && !reducedMotion;
 
   return (
@@ -206,7 +209,7 @@ export default function LeadershipNetworkScene({
         </div>
 
         {use3D ? (
-          <div className="h-[400px] w-full overflow-hidden rounded-xl border border-[#BFC9D9]/15 bg-[#05070D]">
+          <div className="relative h-[400px] w-full overflow-hidden rounded-xl border border-[#BFC9D9]/15 bg-[#05070D]">
             <Canvas dpr={[1, 1.5]} camera={{ position: [0, 3.2, 6.4], fov: 45 }}>
               <ambientLight intensity={0.55} />
               <pointLight position={[5, 6, 5]} intensity={1.7} color="#00E5FF" />
@@ -218,6 +221,20 @@ export default function LeadershipNetworkScene({
               />
               <OrbitControls enablePan={false} minDistance={4.2} maxDistance={10} />
             </Canvas>
+
+            {ceoExecutive && (
+              <button
+                type="button"
+                onClick={() => onSelect(ceoExecutive)}
+                className={`absolute right-3 top-3 z-20 rounded-lg border px-3 py-2 text-left font-mono text-[10px] font-bold tracking-wide shadow-lg transition ${
+                  selected.id === ceoExecutive.id
+                    ? "border-[#00E5FF] bg-[#05070D] text-[#00E5FF]"
+                    : "border-[#BFC9D9]/50 bg-[#05070D]/95 text-white hover:border-[#00E5FF]"
+                }`}
+              >
+                RAMKRISHNAMOORTHY · CEO
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid gap-3 rounded-xl border border-[#BFC9D9]/15 bg-[#0B1220] p-5 sm:grid-cols-2">
