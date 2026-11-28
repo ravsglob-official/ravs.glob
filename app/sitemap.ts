@@ -4,10 +4,7 @@ import { SOLUTION_CATEGORIES } from "@/data/solutions";
 import { TECHNOLOGY_NODES } from "@/data/technologies";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
-    /\/$/,
-    ""
-  );
+  const base = "https://ravsglob.in";
   const now = new Date();
 
   const staticRoutes = [
