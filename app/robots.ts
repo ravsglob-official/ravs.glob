@@ -1,15 +1,22 @@
+
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = const siteUrl = "https://ravsglob.in";
+  const siteUrl = "https://ravsglob.in";
+
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/admin/", "/api/admin/", "/api/webhooks/"],
+        disallow: [
+          "/admin",
+          "/admin/",
+          "/api/admin/",
+          "/api/webhooks/",
+        ],
       },
     ],
-    sitemap: `${siteUrl.replace(/\/$/, "")}/sitemap.xml`,
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

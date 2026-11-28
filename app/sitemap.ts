@@ -4,7 +4,7 @@ import { SOLUTION_CATEGORIES } from "@/data/solutions";
 import { TECHNOLOGY_NODES } from "@/data/technologies";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = const base = "https://ravsglob.in";
+  const base = "https://ravsglob.in";
   const now = new Date();
 
   const staticRoutes = [
