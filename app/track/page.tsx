@@ -7,6 +7,14 @@ export const metadata: Metadata = {
   title: "Track My Enquiry",
   description:
     "Securely verify your RAVS TECH Enquiry Reference ID and Access Token to view progress and exchange messages with RAVS TECH.",
+  robots: {
+    index: false,
+    follow: true,
+    googleBot: {
+      index: false,
+      follow: true,
+    },
+  },
 };
 
 export default function TrackEnquiryPage() {

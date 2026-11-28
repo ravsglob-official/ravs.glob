@@ -7,6 +7,14 @@ export const metadata: Metadata = {
   title: "Start a Project — Enquiry Wizard",
   description:
     "Submit your AI, robotics, IoT, software, embedded systems or prototyping project enquiry to RAVS TECH through RAVS CONNECT.",
+  robots: {
+    index: false,
+    follow: true,
+    googleBot: {
+      index: false,
+      follow: true,
+    },
+  },
 };
 
 export default function EnquiryPage() {
