@@ -82,9 +82,9 @@ function LeadershipOrbit({
             <Html
               distanceFactor={10}
               position={[
-                exec.id === "exec-ceo" ? x - 0.85 : x,
+                exec.id === "exec-ceo" ? x - 0.65 : x,
                 0.52,
-                z,
+                exec.id === "exec-ceo" ? z + 1.0 : z,
               ]}
               center
               zIndexRange={[1000, 0]}
